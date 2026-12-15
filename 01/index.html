@@ -16,7 +16,7 @@
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--navy:#0B1020;--ink:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -33,7 +33,7 @@ body{font-family:"Afacad",system-ui,sans-serif;font-weight:400;letter-spacing:.0
 @keyframes glow{0%,100%{text-shadow:0 0 8px rgba(200,220,255,.35),0 0 22px rgba(150,190,255,.18)}50%{text-shadow:0 0 12px rgba(200,220,255,.55),0 0 38px rgba(150,190,255,.3)}}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:baseline;padding:max(16px,env(safe-area-inset-top)) 22px 0;pointer-events:none;font-weight:500;font-size:22px;letter-spacing:.02em;transition:opacity .6s;text-shadow:0 0 10px rgba(200,220,255,.3)}
 .hud small{font-weight:500;font-size:14px;color:var(--dim);margin-left:5px;letter-spacing:.04em}
-.num{font-family:'DM Mono',ui-monospace,monospace;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
+.num{font-family:'Outfit',sans-serif;font-weight:400;letter-spacing:0;font-variant-numeric:proportional-nums}
 .gem{color:#DCE9FF}
 .panel{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;transition:opacity .5s}
 /* スタート画面（ラフどおり） */
@@ -55,12 +55,12 @@ body{font-family:"Afacad",system-ui,sans-serif;font-weight:400;letter-spacing:.0
 #over{background:rgba(3,5,12,.8)}
 .res{width:min(320px,84vw);text-align:center;letter-spacing:.04em}
 .res .head{font-size:15px;font-weight:500;letter-spacing:.16em;color:var(--dim)}
-.res .lbl{font-size:13px;font-weight:500;letter-spacing:.12em;color:var(--faint)}
-.res .score{font-family:'DM Mono',monospace;font-weight:400;font-size:clamp(64px,18vw,96px);line-height:1;margin-top:6px;letter-spacing:-.02em}
+.res .lbl{font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--faint)}
+.res .score{font-family:'Outfit',sans-serif;font-weight:300;font-size:clamp(64px,18vw,96px);line-height:1;margin-top:6px;letter-spacing:0;font-variant-numeric:proportional-nums}
 .res .stats{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .res .stats>div{padding:14px 0}
 .res .stats>div+div{border-left:1px solid var(--line)}
-.res .val{font-family:'DM Mono',monospace;font-size:24px;margin-top:4px}
+.res .val{font-family:'Outfit',sans-serif;font-weight:400;font-size:24px;margin-top:4px;letter-spacing:0}
 .res .val small{font-family:'Afacad',sans-serif;font-size:14px;color:var(--dim);margin-left:3px}
 .res .best{margin-top:18px;font-size:15px;font-weight:500;color:var(--dim)}
 .res .best .num{color:#fff}
@@ -81,7 +81,7 @@ body{font-family:"Afacad",system-ui,sans-serif;font-weight:400;letter-spacing:.0
 <div class="panel" id="title"><div class="logo glow">NOCTWING</div><div class="tag glow">Fly through the neon night</div><button class="btn" id="startBtn">Start</button></div>
 <div id="spd" class="glow">Speed up</div>
 <div class="tip hide" id="tip"><div class="tipbox" id="tipbox"></div></div>
-<div class="panel hide" id="over"><div class="res"><div class="lbl">Score</div><div class="score glow" id="score">0</div><div class="stats"><div><div class="lbl">Distance</div><div class="val"><span id="odist">0</span><small>M</small></div></div><div><div class="lbl">✦ × 50</div><div class="val"><span id="ogems">0</span></div></div></div><div class="best" id="best"></div><button class="btn" id="againBtn">Retry</button></div></div>
+<div class="panel hide" id="over"><div class="res"><div class="lbl sc">Score</div><div class="score glow" id="score">0</div><div class="stats"><div><div class="lbl">Distance</div><div class="val"><span id="odist">0</span><small>M</small></div></div><div><div class="lbl">✦ × 50</div><div class="val"><span id="ogems">0</span></div></div></div><div class="best" id="best"></div><button class="btn" id="againBtn">Retry</button></div></div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -128,7 +128,7 @@ function makeCity(seed,n,minH,maxH){let x=0;return Array.from({length:n},(_,i)=>
 const cityFar=makeCity(3,60,.30,.62),cityNear=makeCity(71,60,.18,.42);
 const cityLen=l=>l[l.length-1].x+400;
 
-function reset(){layout();G.intro=1;G.cam=0;G.speed=230*S;G.dist=0;G.gems=0;G.overT=0;G.firstGems=0;G.flaps=0;G.step=0;G.flash=0;G.airT=0;G.flewOK=false;P.y=0;P.vy=0;P.dead=false;P.rot=0;obs=[];gems=[];parts=[];birds=[];deco=[];birdT=3;nextX=W*1.1;$('dist').textContent='0';$('gems').textContent='0'}
+function reset(){layout();G.intro=1;G.cam=0;G.speed=230*S;G.dist=0;G.gems=0;G.overT=0;G.firstGems=0;G.flaps=0;G.step=0;G.flash=0;G.airT=0;G.flewOK=false;G.topT=0;P.y=0;P.vy=0;P.dead=false;P.rot=0;obs=[];gems=[];parts=[];birds=[];deco=[];birdT=3;nextX=W*1.1;$('dist').textContent='0';$('gems').textContent='0'}
 reset();
 function startGame(){if(G.mode!=='title'&&!(G.mode==='over'&&G.overT>.6))return;if(G.mode==='over')reset();
   G.mode='takeoff';G.toT=0;$('title').classList.add('hide');$('over').classList.add('hide');$('hud').classList.remove('hide');P.vy=-760*S;P.flapT=.6;P.sq=.2;
@@ -180,6 +180,8 @@ function updateBirds(dt){
   if(G.dist>25&&!P.dead){birdT-=dt;if(birdT<0){const hd=HARD();birdT=Math.max(1.1-.5*hd,3.2-G.dist/280)+Math.random()*(1.8-.9*hd);
     const n=Math.random()<.15+.45*hd?2:1,by=ground*(.1+Math.random()*.42);
     for(let k=0;k<n;k++)birds.push({x:G.cam+W+(120+k*90)*S,y:by+(k?(Math.random()<.5?-1:1)*90*S:0),vx:-(120+Math.random()*90+110*hd)*S,ph:Math.random()*7,wy:(10+Math.random()*25+45*hd)*S})}}
+  if(G.topT>1.3&&!P.dead){G.topT=.5;const hd=HARD(),cy=ground+P.y-80*CK*S;
+    birds.push({x:G.cam+W+120*S,y:Math.max(14*S,cy),vx:-(170+90*hd)*S,ph:0,wy:6*S,guard:1})}
   for(const b of birds){b.x+=b.vx*dt;b.ph+=dt*9;b.y+=Math.cos(b.ph*.35)*b.wy*dt}
   birds=birds.filter(b=>b.x>G.cam-200*S)}
 // ===== 当たり判定（カラスの体を円で近似）=====
@@ -217,6 +219,8 @@ function frame(now){
     if(P.y<-ground+30*S){P.y=-ground+30*S;P.vy=Math.max(0,P.vy)}
     if(P.y>0){P.y=0;P.vy=0;if(P.dead&&G.overT===0)gameOver()}
     const px=G.cam+W*.3,cy=ground+P.y-80*CK*S,r=44*CK*S;
+    // 画面上端に張り付いていると上空にカラスが来る
+    if(!P.dead&&cy<ground*.16)G.topT+=dt;else G.topT=Math.max(0,G.topT-dt*2);
     if(!P.dead&&hitCircle(px,cy,r)){P.dead=true;P.vy=-300*S;G.shake=.4;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){};for(let i=0;i<16;i++){const a=Math.random()*7,v=(150+Math.random()*250)*S;parts.push({x:px,y:P.y-80*CK*S,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.8,r:(2+Math.random()*3)*S,c:'#CFE0FF'})}}
     if(P.dead){P.rot+=dt*6;if(P.y>=0&&G.overT===0)gameOver()}
     for(const g of gems){if(g.got)continue;if(Math.hypot(g.x-px,ground+g.y-cy)<r+18*S&&!P.dead){g.got=true;G.gems++;$('gems').textContent=G.gems;
