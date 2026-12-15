@@ -210,7 +210,12 @@ function frame(now){
     updateBirds(dt);
     {const px2=G.cam+W*.3,py2=P.y-60*CK*S;
     for(const d of deco){d.t=(d.t||0)+dt;for(const c of (d.type==='bag'?d.cs:[d.c])){c.t+=dt;
-      if(c.state==='idle'&&c.x-px2<W*.45&&c.x-px2>0&&Math.abs(c.y-py2)<260*S){c.state='fly';c.vy=-(150+Math.random()*80)*S;c.vx=G.speed+(60+Math.random()*60)*S;c.fade=1}
+      const perch=d.type!=='bag',dx=c.x-px2;
+      // 止まっているカラスは、かなり近づいてから飛び立つ（ゴミ袋のカラスは従来どおり）
+      const near=perch?(dx<150*S&&dx>-30*S&&Math.abs(c.y-py2)<140*S):(dx<W*.45&&dx>0&&Math.abs(c.y-py2)<260*S);
+      // 通り過ぎたら少し遅れて振り返り、こちらを見送る
+      if(perch&&c.state==='idle'&&dx<-40*S&&!c.watch){c.passT=(c.passT??(.12+Math.random()*.45))-dt;if(c.passT<=0)c.watch=1}
+      if(c.state==='idle'&&near){c.state='fly';c.vy=-(150+Math.random()*80)*S;c.vx=G.speed+(60+Math.random()*60)*S;c.fade=1}
       if(c.state==='fly'){c.vy-=120*S*dt;c.y+=c.vy*dt;c.x+=c.vx*dt;c.wing+=dt*20;c.fade=Math.max(0,c.fade-dt*.9)}}}
     deco=deco.filter(d=>(d.type==='bag'?d.x:d.c.x)>G.cam-300*S);}
     obs=obs.filter(o=>o.x+o.w>G.cam-200*S);gems=gems.filter(g=>g.x>G.cam-200*S);
@@ -301,7 +306,7 @@ function decoCrow(c,ground0){const x=c.x-G.cam;if(x<-200||x>W+200||c.y<-ground*1
   if(c.state==='fly'){if(c.fade<=0)return;ctx.save();ctx.globalAlpha=c.fade;ctx.translate(x,ground+c.y);ctx.scale(S*CK*.9,S*CK*.9);ctx.rotate(-.25);drawCrow(true,c.wing,0);ctx.restore();return}
   const pk=Math.max(0,Math.sin(c.t*2.4+c.wing))**6,look=Math.sin(c.t*.8+c.wing)>.6?-1:1;
   if(ground0){ctx.fillStyle='rgba(4,6,14,.7)';ctx.beginPath();ctx.ellipse(x,ground+3,60*CK*S,Math.max(3,7*S),0,0,7);ctx.fill()}
-  ctx.save();ctx.translate(x,ground+c.y);ctx.scale(c.flip*(ground0?1:look),1);ctx.translate(40*CK*S,0);ctx.rotate(pk*(ground0?.6:.3));ctx.translate(-40*CK*S,0);ctx.scale(S*CK,S*CK);drawCrow(false,0,0);ctx.restore()}
+  ctx.save();ctx.translate(x,ground+c.y);ctx.scale(c.watch?1:c.flip*(ground0?1:look),1);ctx.translate(40*CK*S,0);ctx.rotate(pk*(ground0?.6:.3));ctx.translate(-40*CK*S,0);ctx.scale(S*CK,S*CK);drawCrow(false,0,0);ctx.restore()}
 function drawDeco(d){
   if(d.type==='bag'){const x=d.x-G.cam;if(x>-200&&x<W+200){ctx.save();ctx.translate(x+40*S,ground);ctx.scale(S*1.15,S*1.15);ctx.rotate(d.cs.some(c=>c.state==='idle')?Math.sin(d.t*7)*.02:0);bodyPaint(BAG,-114);ctx.restore()}for(const c of d.cs)decoCrow(c,true)}
   else decoCrow(d.c,false)}
