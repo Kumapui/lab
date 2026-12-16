@@ -763,7 +763,7 @@ function update(dt){
 
  if(S.state==='play'){S.dist+=dz;{const ke=Math.min(1,dt*.45);S.ax+=(S.x-S.ax)*ke;S.ay+=(S.y-S.ay)*ke}
   const kx=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),ky=(K.ArrowUp||K.KeyW?1:0)-(K.ArrowDown||K.KeyS?1:0);
-  S.tx+=kx*10*dt;S.ty+=ky*9.5*dt;
+  S.tx+=kx*7*dt;S.ty+=ky*6.5*dt;
   S.acc+=dz;if(S.acc>=S.gap){S.acc-=S.gap;const z=SPAWN+S.acc,g=S.gap;S.lastTwo=false;if(ZN(TRK-SPAWN)>.75&&Math.random()<.28)spawnRings(z,60);else{spawn(z);spawnRings(z+g/2,g)}if(Math.random()<.32)spawnCar(z+g*R(.3,.7));
    S.gap=S.speed*(Math.max(.85,1.45-S.t*.004)+R(0,.35))*(.85+.45*ZN(TRK-SPAWN))*(S.lastTwo?1.25:1)}}
  else if(S.state==='title'){S.tx=Math.sin(S.clock*.4)*2.4;S.ty=8.5+Math.sin(S.clock*.6)*1.6}
@@ -776,7 +776,8 @@ function update(dt){
   crow.rotation.z=S.r0[2]*(1-e);crow.rotation.x=S.r0[0]*(1-e)-.04*e;crow.rotation.y=S.r0[1]*(1-e);
   const dv=-.05+1.12*sm(.3,2.1,t);if(dv>U.dis.value){U.dis.value=dv;crow.updateMatrixWorld(true);emitDust(dv)}
   if(S.state==='dying'&&t>2.9)over()}
- else{const k=1-Math.exp(-dt*8);S.x+=(S.tx-S.x)*k;S.y+=(S.ty-S.y)*k;
+ else{const k=1-Math.exp(-dt*5);   // slower, heavier steering: eased and capped (x 7.5/s, y 6.5/s)
+  S.x+=cl((S.tx-S.x)*k,-7.5*dt,7.5*dt);S.y+=cl((S.ty-S.y)*k,-6.5*dt,6.5*dt);
   const k3=Math.min(1,dt*7);S.vx+=((S.x-px)/dt-S.vx)*k3;S.vy+=((S.y-py)/dt-S.vy)*k3;
   const bank=-cl(S.vx*.085,-.85,.85);crow.rotation.z+=(bank-crow.rotation.z)*Math.min(1,dt*5);
   const lean=-.05-.13*cl((S.speed-24)/28,0,1);crow.rotation.x+=(cl(S.vy*.045,-.38,.38)+lean-crow.rotation.x)*Math.min(1,dt*5);crow.rotation.y=-cl(S.vx*.025,-.3,.3)-Math.atan(SLP(-4))*.8}
