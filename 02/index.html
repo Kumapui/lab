@@ -421,7 +421,7 @@ const mist=new T.Mesh(new T.PlaneGeometry(70,360),new T.MeshBasicMaterial({map:m
 mist.rotation.x=-PI/2;mist.position.set(0,2.6,-170);   // removed from the scene: it read as a pale band along the building bases
 
 // ---------------- crow: one continuous body, thick tapering wings, matte with moon rim
-const U={rimDir:{value:new T.Vector3()},upDir:{value:new T.Vector3()},rimCol:{value:new T.Color(0xB8CDF5)},dis:{value:-1}};
+const U={rimDir:{value:new T.Vector3()},upDir:{value:new T.Vector3()},rimCol:{value:new T.Color(0xB8CDF5)},dis:{value:-1},head:{value:new T.Vector2()}};
 // dissolve (game over): each crow vertex carries aK = when it turns to light (wingtips/tail first, head last)
 const DIS_V=['attribute float aK;\nvarying float vK;\n','#include <begin_vertex>\nvK=aK;'],DIS_F='uniform float dis;\nvarying float vK;\n',
  DIS_CUT='if(vK<dis)discard;\n#include <clipping_planes_fragment>',DIS_EDGE='totalEmissiveRadiance+=vec3(.78,.85,.97)*1.8*(1.0-smoothstep(0.0,.07,vK-dis));\n';
@@ -438,8 +438,10 @@ function grainify(m){const ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);
  sh.vertexShader='varying vec3 vLP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
  sh.fragmentShader=GRAIN_H+sh.fragmentShader.replace('#include <lights_physical_fragment>','diffuseColor.rgb*=1.0+crowGrain()*.6;\n#include <lights_physical_fragment>')
   .replace('#include <aomap_fragment>','#include <aomap_fragment>\ntotalEmissiveRadiance*=max(0.0,1.0+crowGrain()*.8);')};return m}
+const HEAD_P='vec3(0.0,.09,-.27)',HEAD_V='uniform vec2 headRot;\n'+
+ 'vec3 hdRot(vec3 q,float w){float a=headRot.y*w,c=cos(a),s=sin(a);q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);a=headRot.x*w;c=cos(a);s=sin(a);return vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c);}\n';
 function crowMat(opt,bend){const m=new T.MeshStandardMaterial(Object.assign({color:0x10172B,roughness:1,metalness:0},opt));
- m.onBeforeCompile=sh=>{sh.uniforms.dis=U.dis;sh.vertexShader=DIS_V[0]+sh.vertexShader.replace('#include <begin_vertex>',DIS_V[1]);sh.uniforms.rimDir=U.rimDir;sh.uniforms.upDir=U.upDir;sh.uniforms.rimCol=U.rimCol;
+ m.onBeforeCompile=sh=>{sh.uniforms.dis=U.dis;sh.uniforms.headRot=U.head;sh.vertexShader=HEAD_V+DIS_V[0]+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat hW=1.0-smoothstep(-.40,-.22,position.z);objectNormal=hdRot(objectNormal,hW);').replace('#include <begin_vertex>',DIS_V[1]+'\ntransformed=hdRot(transformed-'+HEAD_P+',hW)+'+HEAD_P+';');sh.uniforms.rimDir=U.rimDir;sh.uniforms.upDir=U.upDir;sh.uniforms.rimCol=U.rimCol;
   sh.fragmentShader=DIS_F+(bend?'#define CROW_WING\nvarying float vSpan;\n':'')+'uniform vec3 rimDir;\nuniform vec3 upDir;\nuniform vec3 rimCol;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',DIS_CUT).replace('#include <emissivemap_fragment>',DIS_EDGE+
    '#include <emissivemap_fragment>\n{float fr=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);float lf=clamp(dot(normal,rimDir)*.8+.25,0.0,1.0);float upv=max(dot(normal,upDir),0.0);float tipb=1.0;\n#ifdef CROW_WING\ntipb=1.0+.6*vSpan;\n#endif\ntotalEmissiveRadiance+=rimCol*(.04*max(-dot(normal,upDir),0.0)+tipb*(pow(fr,3.0)*lf*.75*(1.0-.7*upv)+.06*upv*upv*(.3+.7*lf)*(.3+.7*fr)));}');
   if(bend){sh.uniforms.bend=bend;sh.vertexShader='uniform float bend;\nvarying float vSpan;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float u=clamp(position.x/1.82,0.0,1.0);vSpan=u;transformed.y+=bend*(u*u*.7+u*u*u*u*.7);}')}};
@@ -460,7 +462,8 @@ let tailM;const crow=new T.Group(),cBody=new T.Group();crow.add(cBody);scene.add
 const bodyMat=crowMat({color:0xffffff,map:featherTex});
 const BODY_S=1.8,WING_S=.7,bodyS=new T.Group();bodyS.scale.setScalar(BODY_S);cBody.add(bodyS);   // body x1.8, wings x0.7
 bodyS.add(new T.Mesh(bakedGeo(CD.body,1),bodyMat));
-const eyesN=new T.Group(),eyeMat=new T.MeshBasicMaterial({color:0xEDF3FF,transparent:true});bodyS.add(eyesN);
+const headG=new T.Group();headG.position.set(0,.09,-.27);headG.rotation.order='YXZ';bodyS.add(headG);
+const eyesN=new T.Group(),eyeMat=new T.MeshBasicMaterial({color:0xEDF3FF,transparent:true});eyesN.position.set(0,-.09,.27);headG.add(eyesN);
 {const eg=new T.SphereGeometry(CD.eyeR,10,8);[-1,1].forEach(s=>{const e=new T.Mesh(eg,eyeMat);e.position.set(s*CD.eye[0],CD.eye[1],CD.eye[2]);eyesN.add(e)})}
 // feathers: per-vertex shade from the layered-feather model, moonlit edges, a soft vane grain; coverts carry the two accent marks
 const grainTex=cv(256,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);
@@ -486,7 +489,18 @@ const mkWing=s=>{const bend={value:0},p=new T.Group();p.position.set(s*CD.should
  const hm=featherMat(bend,0),pr=CD.hand.map((h,i)=>{const f=new T.Group();f.userData.sp=h.spread;f.rotation.y=-h.spread;f.add(new T.Mesh(handG[i],hm));sw.add(f);return f});
  const tip=new T.Object3D();tip.position.set(CD.tip[0],CD.tip[1],CD.tip[2]);pr[0].add(tip);cBody.add(p);return{p,bend,tip,w,sw,pr}};
 const wR=mkWing(1),wL=mkWing(-1);
-tailM=new T.Group();tailM.position.set(CD.tailBase[0],CD.tailBase[1],CD.tailBase[2]);tailM.add(new T.Mesh(bakedGeo(CD.tail),armMat));bodyS.add(tailM);
+{const legMat=crowMat({color:0x0b101d}),withK=g=>{g.setAttribute('aK',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(.5),1));return g};
+ const shank=withK(new T.CylinderGeometry(.0075,.012,.26,6,1)),toe=withK(new T.CylinderGeometry(.0035,.006,.065,5,1));
+ [-1,1].forEach(sx=>{const L=new T.Group();L.position.set(sx*.034,-.104,.13);L.rotation.set(PI/2-.16,0,sx*.05);bodyS.add(L);
+  const sh=new T.Mesh(shank,legMat);sh.position.y=.13;L.add(sh);   // runs back from the belly towards the tail
+  const ft=new T.Group();ft.position.y=.255;ft.rotation.x=.12;L.add(ft);
+  [-.22,0,.22].forEach(a=>{const t=new T.Mesh(toe,legMat);t.rotation.set(.22,0,a);t.position.set(Math.sin(a)*.012,.03,.004);ft.add(t)});   // toes folded back along the leg
+  const hx=new T.Mesh(toe,legMat);hx.rotation.x=-.25;hx.position.set(0,.022,-.006);ft.add(hx)})}
+// tail: its own material so the feathers can flex along their length (x: up/down curl, y: side sweep, z: fan spread)
+const tailB={value:new T.Vector3()},tailMat=featherMat(null,0);{const ob=tailMat.onBeforeCompile;tailMat.onBeforeCompile=sh=>{ob(sh);sh.uniforms.tailB=tailB;
+ sh.vertexShader='uniform vec3 tailB;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float u=clamp(position.z/.5,0.0,1.0);transformed.y+=tailB.x*u*u;transformed.x+=tailB.y*u*u+tailB.z*position.x*u;}')};
+ tailMat.customProgramCacheKey=()=>'crowTail'}
+tailM=new T.Group();tailM.position.set(CD.tailBase[0],CD.tailBase[1],CD.tailBase[2]);tailM.add(new T.Mesh(bakedGeo(CD.tail),tailMat));bodyS.add(tailM);
 const TAIL0=.03;tailM.rotation.x=TAIL0;
 // hand lag + primary spread, shared by flight and the quiet stall
 function handPose(W,a2,sp,sw){W.w.rotation.z=a2;W.sw.rotation.y=-sw;W.pr.forEach(f=>f.rotation.y=-f.userData.sp*sp)}
@@ -788,7 +802,7 @@ function update(dt){
  const lost=S.state==='dying'||S.state==='over',glide=!lost&&Math.sin(S.clock*.75)>.3&&S.vy<1.5;
  if(lost){S.fa+=(.08-S.fa)*Math.min(1,dt*2);S.fp+=dt*(5+S.fa*6);const a=Math.sin(S.fp)*S.fa+.06;
   wR.p.rotation.z=a;wL.p.rotation.z=-a;wR.bend.value=wL.bend.value=.05-Math.cos(S.fp)*S.fa*.3;handPose(wR,-.06,1,.02);handPose(wL,-.06,1,.02);
-  wR.p.rotation.y=-.08;wL.p.rotation.y=.08;cBody.position.y*=.9;cBody.rotation.x*=.9;tailM.rotation.x=TAIL0;tailM.rotation.y*=.9;
+  wR.p.rotation.y=-.08;wL.p.rotation.y=.08;cBody.position.y*=.9;cBody.rotation.x*=.9;tailM.rotation.x=TAIL0;tailM.rotation.y*=.9;tailB.value.multiplyScalar(.9);
   eyeMat.opacity=1-sm(.8,.96,U.dis.value);U.rimCol.value.copy(RIM0);under.material.opacity=0}
  else{
  S.fa+=((glide?.06:S.vy>2?.68:.5)-S.fa)*Math.min(1,dt*2.5);S.fp+=dt*(7.5+S.speed*.07);
@@ -797,7 +811,14 @@ function update(dt){
  const turn=cl(S.vx*.03,-.22,.22),sweep=.06+cl(-S.vy*.03,0,.22)+.1*cl((S.speed-24)/28,0,1);
  wR.p.rotation.y=-(sweep+Math.max(turn,0));wL.p.rotation.y=sweep+Math.max(-turn,0);
  cBody.position.y=-Math.sin(S.fp)*S.fa*.07;cBody.rotation.x=Math.cos(S.fp)*S.fa*.05;
- tailM.rotation.x=TAIL0+Math.sin(S.fp-1.2)*S.fa*.1;tailM.rotation.y=crow.rotation.z*.35}
+ // now and then the tail flicks up and down a few times (a quick, decaying flutter)
+ S.tfN=(S.tfN===undefined?R(2,4):S.tfN)-dt;if(S.tfN<=0){S.tfN=R(2.5,6);S.tfT=0;S.tfA=R(.14,.22);S.tfC=Math.random()<.5?2:3}
+ let flick=0;if(S.tfT!==undefined&&S.tfT<S.tfC*.22){S.tfT+=dt;const q=S.tfT/(S.tfC*.22);flick=Math.sin(S.tfT/.22*PI*2)*S.tfA*(1-q)*sm(0,.08,S.tfT)}
+ {const kt=Math.min(1,dt*4),tb=tailB.value,wave=Math.sin(S.fp-1.6)*S.fa;   // supple tail: lags the wings, curls with climbs, sweeps and fans into turns
+  S.trx=(S.trx===undefined?TAIL0:S.trx)+(TAIL0+wave*.07-cl(S.vy*.012,-.08,.08)-(S.trx===undefined?TAIL0:S.trx))*kt;tailM.rotation.x=S.trx+flick;tailM.rotation.y+=(crow.rotation.z*.4-tailM.rotation.y)*kt;
+  S.tbx=(S.tbx||0)+(-.05*wave-cl(S.vy*.006,-.05,.05)-(S.tbx||0))*kt;tb.x=S.tbx-flick*.12;tb.y+=(cl(S.vx*.008,-.06,.06)-tb.y)*kt;tb.z+=(cl(Math.abs(S.vx)*.02+Math.max(S.vy,0)*.025+(glide?.08:0),0,.35)-tb.z)*kt}}
+ {const hv=U.head.value,lostH=S.state==='dying'||S.state==='over',ty=lostH?0:-cl(S.vx*.06,-.58,.58),tp=lostH?0:cl(S.vy*.046,-.36,.36)-.03*Math.sin(S.fp)*S.fa;
+  const kh=Math.min(1,dt*5);hv.x+=(ty-hv.x)*kh;hv.y+=(tp-hv.y)*kh;headG.rotation.set(hv.y,hv.x,0)}
  stepDust(dt);U.rimDir.value.copy(MOON).transformDirection(camera.matrixWorldInverse);U.upDir.value.set(0,1,0).transformDirection(camera.matrixWorldInverse);
  under.position.set(S.x,S.y-.85,(S.cz||0)+.2);under.visible=crow.visible;
 
