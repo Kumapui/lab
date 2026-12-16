@@ -339,7 +339,7 @@ sky.add(new T.Mesh(new T.SphereGeometry(400,32,24),new T.MeshBasicMaterial({map:
  sky.add(new T.Points(g,new T.PointsMaterial({color:0xc9d4ea,size:1.4,sizeAttenuation:false,transparent:true,opacity:.55,fog:false,depthWrite:false})))}
 const skyline=new T.Mesh(new T.PlaneGeometry(1000,125),new T.MeshBasicMaterial({map:skylineTex,transparent:true,fog:false,depthWrite:false}));
 skyline.position.set(0,50,-365);sky.add(skyline);
-const moonPos=(()=>{const az=.17,el=.37,r=340;return new T.Vector3(r*Math.cos(el)*Math.sin(az),r*Math.sin(el),-r*Math.cos(el)*Math.cos(az))})();
+const moonPos=(()=>{const az=.17,el=.34,r=340;return new T.Vector3(r*Math.cos(el)*Math.sin(az),r*Math.sin(el),-r*Math.cos(el)*Math.cos(az))})();
 const moonHalo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x9fb4dc,transparent:true,opacity:.42,fog:false,depthWrite:false,blending:AB}));
 moonHalo.position.copy(moonPos);moonHalo.scale.set(150,150,1);sky.add(moonHalo);
 const moon=new T.Sprite(new T.SpriteMaterial({map:moonTex,transparent:true,fog:false,depthWrite:false}));moon.position.copy(moonPos);moon.scale.set(46,46,1);sky.add(moon);
@@ -357,7 +357,7 @@ const lmk=new T.Group();sky.add(lmk);
  const sp=new T.Mesh(new T.CylinderGeometry(.06,.5,30,4),mt);sp.position.y=140;lmk.add(sp);
  const bc=new T.Sprite(mb);bc.scale.set(18,18,1);bc.position.y=156;lmk.add(bc);
  lmk.userData={mats:[[mt,1],[mc,.55],[mb,.9]],az:.1}}
-const placeLmk=az=>{const r=330;lmk.position.set(r*Math.sin(az),-30,-r*Math.cos(az));lmk.userData.az=az};placeLmk(.1);
+const placeLmk=az=>{const r=330;lmk.position.set(r*Math.sin(az),-30,-r*Math.cos(az));lmk.userData.az=az};placeLmk(.06);
 const hazeTex=cv(8,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.5)');gr.addColorStop(.78,'rgba(255,255,255,.42)');gr.addColorStop(1,'rgba(255,255,255,.12)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const haze=[[-95,.14],[-150,.2],[-215,.26]].map(([z,o])=>{const m=new T.Mesh(new T.PlaneGeometry(440,72),new T.MeshBasicMaterial({map:hazeTex,color:0x60749a,transparent:true,opacity:o,depthWrite:false,fog:false}));m.userData={z,o};scene.add(m);return m});
 
@@ -368,7 +368,7 @@ function bgeo(w,d,h){const s=new T.Shape(),hx=d/2-.14,hz=w/2-.14;s.moveTo(-hx,-h
  const uv=g.attributes.uv,ou=(Math.random()*TC|0)*FW,ov=(Math.random()*TRW|0)*FH;
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)+ou,1-uv.getY(i)+ov);
  return{geo:g,w,d,h}}
-const BV=[];[[13,15,17,19,21,23,25,18],[28,32,36,30],[42,48,54,60,68,76,58,64]].forEach((hs,k)=>hs.forEach(h=>BV.push(Object.assign(bgeo(pick([8,10,12,14,16,18]),R(9,12),h+R(-1,1)),{k}))));
+const BV=[];[[12,14,15,17,18,20,22,16],[21,23,25,22],[23,24,25,26,26,25,26,24]]   /* capped ~26: keeps the moon and the far tower in view */.forEach((hs,k)=>hs.forEach(h=>BV.push(Object.assign(bgeo(pick([8,10,12,14,16,18]),R(9,12),h+R(-1,1)),{k}))));
 const BVk=[0,1,2].map(k=>BV.filter(v=>v.k===k));
 const MAXB=60,NB=18,NCY=2;
 const trimMat=new T.MeshLambertMaterial({color:0xffffff});
@@ -404,7 +404,7 @@ for(const s of[-1,1]){let edge=18;for(let i=0;i<MAXB/2&&edge>-330;i++){const b=n
   setB(b,-edge);b.position.z=edge-b.userData.w/2;edge=b.position.z-b.userData.w/2-gapB();blds.push(b);scene.add(b)}farZ[s]=edge}
 // far towers: pale, fogged masses that layer the depth
 const NMT=64,towers=new T.InstancedMesh(G.unit,L(0x1e2b46),NMT),TW=[];towers.frustumCulled=false;towers.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(towers);
-const resetTower=(t,far)=>{t.s=Math.random()<.5?-1:1;t.x=t.s*R(24,90);t.z=far?R(-340,-300):R(-330,10);t.h=R(46,150);t.w=R(10,26);t.d=R(10,24)};
+const resetTower=(t,far)=>{t.s=Math.random()<.5?-1:1;t.z=far?R(-340,-300):R(-330,10);t.h=R(46,150);t.w=R(10,26);t.d=R(10,24);t.x=t.s*Math.max(R(24,90),Math.abs(t.z)*.42+t.d/2+6)};
 for(let i=0;i<NMT;i++){const t={};resetTower(t,false);TW.push(t)}
 
 // ---------------- street tiles with lamps
@@ -873,7 +873,7 @@ function update(dt){
  const f=baseFov+(S.speed-16)*.12+S.kick*1.4;camera.fov+=(f-camera.fov)*k2;camera.updateProjectionMatrix();
  sky.position.copy(camera.position);
  haze.forEach(m=>{m.position.set(camera.position.x+OFF(m.userData.z)*.5,24,m.userData.z);m.material.opacity=m.userData.o*(.8+.4*ZN(TRK-m.userData.z))});
- S.lm+=(sm(.45,.9,ZN(TRK+140))-S.lm)*Math.min(1,dt*.6);if(S.lm<.01&&Math.random()<.02)placeLmk(R(-.22,.3));
+ S.lm=1;   // the far tower is always in view
  lmk.userData.mats.forEach(([m,o])=>m.opacity=o*S.lm*(m.map?(.75+.25*Math.sin(S.clock*1.6)):1));
  clouds.forEach((c,i)=>{c.material.rotation=0;const az=c.userData.az+Math.sin(S.clock*.01+i)*.03,el=c.userData.el,r=320;c.position.set(r*Math.cos(el)*Math.sin(az),r*Math.sin(el),-r*Math.cos(el)*Math.cos(az))});
 
