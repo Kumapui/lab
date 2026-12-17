@@ -806,7 +806,7 @@ addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||S.state!=='play')
  S.tx=nx*XM;S.ty=YMAX-ny*(YMAX-YMIN)});
 
 // moon and far tower: on a phone (40 deg camera) they sit up in the far left of the frame; on PC, near the end of the street
-function placeSky(){if(portrait){setMoon(-.8,.27);placeLmk(-.62)}else{setMoon(-.75,.14);placeLmk(-.05,-88)}   /* landscape (36 deg): moon over the left rooftops, tower at the end of the street */moon.position.copy(moonPos);moonHalo.position.copy(moonPos)}
+function placeSky(){if(portrait){setMoon(-.8,.27);placeLmk(-.62);lmk.scale.setScalar(1)}else{setMoon(-.183,.167);placeLmk(-.05);lmk.scale.setScalar(.56)}   /* landscape (36 deg): moon over the left rooftops, tower at the end of the street */moon.position.copy(moonPos);moonHalo.position.copy(moonPos)}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;portrait=camera.aspect<.85;placeSky();
  const lock=isTouch&&h>w;document.body.classList.toggle('rotlock',lock);if(lock&&S.state==='play')pause();   // phones play in landscape only
  const need=2*Math.atan(Math.tan((portrait?34:36)*PI/180)/camera.aspect)*180/PI;baseFov=cl(need,50,portrait?78:88);camera.fov=baseFov;camera.updateProjectionMatrix()}
@@ -927,18 +927,22 @@ function update(dt){
   tr.g.attributes.position.needsUpdate=tr.g.attributes.color.needsUpdate=true}
 
  // camera: above and behind, crow a little below centre, eye led to the vanishing point
- const V=VIEWS[view][portrait?'ph':'pc'],k2=1-Math.exp(-dt*3.5),ox=V.ox,back=V.back;
+ const V=VIEWS[view][portrait?'ph':'pc'],k2=1-Math.exp(-dt*3.5);
+ // the whole camera rig turns with the street: heading of the road a little ahead of the crow, eased
+ {const hT=Math.atan((OFF(-24)-OFF(0))/24);S.camH=(S.camH===undefined?hT:S.camH)+(hT-(S.camH===undefined?hT:S.camH))*Math.min(1,dt*1.6)}
+ const hc=Math.cos(S.camH),hs=Math.sin(S.camH),rx=(x,z)=>x*hc-z*hs,rz=(x,z)=>x*hs+z*hc;
+ const ox=rx(V.ox,V.back),back=rz(V.ox,V.back);
  const down=S.state==='dying'||S.state==='over';
  if(down){const kc=1-Math.exp(-dt*1.2);camera.position.x+=(S.x*.5+ox-camera.position.x)*kc;camera.position.y+=(S.y*.55+V.C+1.5-camera.position.y)*kc;camera.position.z+=(back-camera.position.z)*kc;
-  lk.lerp(v3.set(S.x*.8,S.y*.7+.9,(S.cz||0)-16),kc)}else{
+  lk.lerp(v3.set(S.x*.8+rx(0,-16),S.y*.7+.9,(S.cz||0)+rz(0,-16)),kc)}else{
  camera.position.x+=(S.x*.55+ox+Math.sin(S.clock*.27)*.18-camera.position.x)*k2;
  camera.position.y+=(S.y*.82+V.C+Math.sin(S.clock*.19+1)*.14-camera.position.y)*k2;
  camera.position.z+=(back-camera.position.z)*k2;
- lk.set(S.x*.72+V.lx+OFF(-40)*.7,S.y*.9+V.ly,-40)}
+ lk.set(S.x*.72+rx(V.lx,-40),S.y*.9+V.ly,rz(V.lx,-40))}
  if(S.shake>0){S.shake=Math.max(0,S.shake-dt*1.6);camera.position.x+=R(-1,1)*S.shake*.28;camera.position.y+=R(-1,1)*S.shake*.28}
  camera.lookAt(lk);
  const f=baseFov+(S.speed-16)*.12+S.kick*1.4;camera.fov+=(f-camera.fov)*k2;camera.updateProjectionMatrix();
- sky.position.copy(camera.position);
+ sky.position.copy(camera.position);   // the sky (moon, far tower, skyline) stays put in the world, so turning the camera pans across it naturally
  haze.forEach(m=>{m.position.set(camera.position.x+OFF(m.userData.z)*.5,24,m.userData.z);m.material.opacity=m.userData.o*(.8+.4*ZN(TRK-m.userData.z))});
  S.lm=1;   // the far tower is always in view
  lmk.userData.mats.forEach(([m,o])=>m.opacity=o*S.lm*(m.map?(.75+.25*Math.sin(S.clock*1.6)):1));
