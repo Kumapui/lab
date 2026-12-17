@@ -85,7 +85,7 @@ body.playing .hud{opacity:1}
 .h-cam,.h-ctrl{overflow:visible}
 .kh{display:none;position:absolute;bottom:100%;margin-bottom:8px;min-width:18px;height:18px;font-size:10px;letter-spacing:.04em;pointer-events:none}
 .kh-l{left:0}.kh-r{right:0}
-body.kbd .kh{display:inline-grid}
+body.kbd .kh{display:inline-grid}body:not(.kbd) .kh{display:none!important}
 .ct+.ct{border-left:1px solid rgba(214,226,250,.25)}
 .ct.on{background:rgba(170,200,250,.2);color:#fff;text-shadow:0 0 10px rgba(200,220,255,.5)}
 body.touch .hb{width:45px;height:45px}body.touch .hb svg{width:10px;height:13px}body.touch .ct{height:43px;min-width:61px;padding:0 11px;font-size:12px}
@@ -239,8 +239,12 @@ body.rotlock #rotate{display:grid}
 <script>
 {
 const $=s=>document.querySelector(s);
-const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches);document.body.classList.add(isTouch?'touch':'kbd');
-document.body.classList.toggle('touch',isTouch);
+// phone / tablet detection: some in-app browsers report a 'fine' pointer, so also check the device itself
+const mobUA=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+let isTouch=mobUA||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse) and (not (any-hover:hover))').matches||('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches);
+const setTouchUI=t=>{isTouch=t;document.body.classList.toggle('touch',t);document.body.classList.toggle('kbd',!t)};setTouchUI(isTouch);
+// a real finger on the screen always switches to the phone UI (hides keyboard hints)
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){setTouchUI(true);resize&&resize()}},{capture:true,passive:true});
 
 {const n=document.createElement('canvas');n.width=n.height=160;const g=n.getContext('2d');const d=g.createImageData(160,160);
  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
