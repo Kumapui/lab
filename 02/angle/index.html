@@ -139,6 +139,28 @@ body.rotlock #rotate{display:grid}
 .res .btn{width:100%;margin-top:26px;height:56px;font-size:22px;letter-spacing:.2em;text-indent:.2em}
 .res .btn.ghost{border-color:transparent;background:none;box-shadow:none;animation:none;color:var(--k-faint);margin-top:10px}
 .res .hint{margin-top:14px;font-size:12px;color:var(--k-faint)}
+/* ===== short landscape screens (phones held sideways, browser bars included): everything sized from the height ===== */
+@media (orientation:landscape) and (max-height:520px){
+ .hud{font-size:clamp(20px,7dvh,28px);--t:max(10px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right))}
+ .hud small{font-size:13px}.meta{margin-top:4px}.lives{margin-top:4px}
+ .h-ctrl{right:var(--r)}.hb{width:46px;height:46px}
+ #spd{top:36%;font-size:clamp(26px,11dvh,40px)}
+ .logo{top:13dvh;font-size:clamp(34px,min(17dvh,8vw),80px)}
+ .tag{top:calc(13dvh + clamp(34px,min(17dvh,8vw),80px) + 8px);font-size:clamp(11px,4.2dvh,16px)}
+ #ovTitle .btn{top:auto;bottom:max(16dvh,calc(env(safe-area-inset-bottom) + 12px));height:clamp(44px,15dvh,58px);width:clamp(170px,28vw,250px);font-size:clamp(18px,6dvh,24px)}
+ #ovOver .res,#ovPause .res{width:min(660px,86vw)}
+ #ovOver .res{display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(24px,5vw,56px);align-items:center;
+  grid-template-areas:"lbl stats" "score best" "score btn" "score hint"}
+ #ovOver .res .sc{grid-area:lbl;align-self:end}
+ #ovOver .res .score{grid-area:score;align-self:start;margin-top:6px;font-size:clamp(52px,26dvh,104px)}
+ #ovOver .res .stats{grid-area:stats;margin-top:0}
+ #ovOver .res .stats>div{padding:clamp(6px,2.6dvh,12px) 0}
+ #ovOver .res .val{font-size:clamp(18px,7dvh,24px)}
+ #ovOver .res .best{grid-area:best;margin-top:clamp(6px,3dvh,14px)}
+ #ovOver .res .btn{grid-area:btn;margin-top:clamp(8px,3.5dvh,18px);height:clamp(40px,14dvh,52px);font-size:clamp(17px,6dvh,22px)}
+ #ovOver .res .hint{grid-area:hint;margin-top:8px}
+ #ovPause .res .btn{height:clamp(40px,14dvh,52px)}
+}
 </style>
 <div class="hud">
   <div class="h-tl">
