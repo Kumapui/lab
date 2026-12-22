@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NOCTWING</title>
+<meta property="og:title" content="NOCTWING">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kumapui.github.io/lab/01_noctwing/">
+<meta property="og:image" content="https://kumapui.github.io/lab/01_noctwing/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="NOCTWING：影絵のカラスが夜の繁華街を羽ばたいて飛び続けるゲーム。ビルや屋上看板、信号機、歩道橋、電線、街灯、煙突や給水塔などをよけながら光るものを集めて距離とスコアを競う。">
+<meta name="theme-color" content="#0B1020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0B1020;--ink:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy);color:var(--ink);overflow:hidden;font-family:"Zen Kaku Gothic New",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+:root{--card:rgba(7,11,24,.88);--line:rgba(205,225,255,.2);--dim:rgba(220,232,255,.66);--faint:rgba(220,232,255,.45);--pale:#D6E2FA}
+body{font-family:"Afacad",system-ui,sans-serif;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+.glow{animation:glow 4.2s ease-in-out infinite}
+@keyframes glow{0%,100%{text-shadow:0 0 8px rgba(200,220,255,.35),0 0 22px rgba(150,190,255,.18)}50%{text-shadow:0 0 12px rgba(200,220,255,.55),0 0 38px rgba(150,190,255,.3)}}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:baseline;padding:max(16px,env(safe-area-inset-top)) 22px 0;pointer-events:none;font-weight:500;font-size:22px;letter-spacing:.02em;transition:opacity .6s;text-shadow:0 0 10px rgba(200,220,255,.3)}
+.hud small{font-weight:500;font-size:14px;color:var(--dim);margin-left:5px;letter-spacing:.04em}
+.num{font-family:'Outfit',sans-serif;font-weight:400;letter-spacing:0;font-variant-numeric:proportional-nums}
+.gem{color:#DCE9FF}
+.panel{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;transition:opacity .5s}
+#title{display:block}
+.logo{position:absolute;left:0;right:0;top:23dvh;font-weight:400;font-size:clamp(40px,11.5vw,96px);line-height:1;letter-spacing:.1em;padding-left:.1em}
+.tag{position:absolute;left:0;right:0;top:calc(23dvh + clamp(40px,11.5vw,96px) + 14px);font-size:clamp(12px,3.2vw,20px);letter-spacing:.14em;padding-left:.14em;color:rgba(235,242,255,.92)}
+#title .btn{position:absolute;left:50%;top:54dvh;transform:translateX(-50%);margin:0;width:clamp(180px,45vw,300px);height:clamp(58px,7.2vh,84px)}
+.btn{pointer-events:auto;position:relative;overflow:hidden;border:1px solid rgba(214,226,250,.55);border-radius:0;padding:0 28px;min-height:52px;font:400 clamp(20px,5.6vw,30px)/1 "Afacad",sans-serif;letter-spacing:.2em;text-indent:.2em;font-kerning:none;font-feature-settings:"kern" 0;color:#EAF2FF;background:rgba(150,185,245,.07);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:0 0 10px rgba(200,220,255,.5);box-shadow:0 0 22px rgba(150,190,255,.16),inset 0 0 18px rgba(150,190,255,.10);animation:btnglow 4.2s ease-in-out infinite;transition:background .25s,border-color .25s,transform .15s;-webkit-tap-highlight-color:transparent;cursor:pointer}
+@keyframes btnglow{0%,100%{border-color:rgba(214,226,250,.45);box-shadow:0 0 16px rgba(150,190,255,.12),inset 0 0 14px rgba(150,190,255,.08)}50%{border-color:rgba(230,240,255,.8);box-shadow:0 0 30px rgba(150,190,255,.28),inset 0 0 22px rgba(150,190,255,.16)}}
+@media (hover:hover){.btn:hover{background:rgba(150,185,245,.16);border-color:rgba(235,242,255,.95)}}
+.btn:active{background:rgba(170,200,250,.24)}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.btn{text-transform:uppercase}
+@media (min-aspect-ratio:1/1){.logo{top:11dvh;font-size:clamp(40px,8vw,96px)}.tag{top:calc(11dvh + clamp(40px,8vw,96px) + 14px)}#title .btn{top:44dvh}}
+@media (min-aspect-ratio:1/1) and (min-width:700px){.logo{top:17dvh}.tag{top:calc(17dvh + clamp(40px,8vw,96px) + 16px)}#title .btn{top:53dvh}
+.hud{font-size:32px;padding:max(24px,env(safe-area-inset-top)) 34px 0}.hud small{font-size:18px}}
+.hide{opacity:0}
+.hide .btn{pointer-events:none}
+#over{background:rgba(3,5,12,.8)}
+.res{width:min(320px,84vw);text-align:center;letter-spacing:.04em}
+.res .head{font-size:15px;font-weight:500;letter-spacing:.16em;color:var(--dim)}
+.res .lbl{font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--faint)}
+.res .score{font-family:'Outfit',sans-serif;font-weight:300;font-size:clamp(64px,18vw,96px);line-height:1;margin-top:6px;letter-spacing:0;font-variant-numeric:proportional-nums}
+.res .stats{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.res .stats>div{padding:14px 0}
+.res .stats>div+div{border-left:1px solid var(--line)}
+.res .val{font-family:'Outfit',sans-serif;font-weight:400;font-size:24px;margin-top:4px;letter-spacing:0}
+.res .val small{font-family:'Afacad',sans-serif;font-size:14px;color:var(--dim);margin-left:3px}
+.res .best{margin-top:18px;font-size:15px;font-weight:500;color:var(--dim)}
+.res .best .num{color:#fff}
+.res .best.new{color:#FFD9A0}
+.res .btn{width:100%;margin-top:26px;height:56px;font-size:22px;letter-spacing:.2em;text-indent:.2em}
+.tip{position:fixed;left:0;right:0;top:24%;display:flex;justify-content:center;pointer-events:none;transition:opacity .4s}
+.tipbox{display:flex;align-items:center;gap:16px;font-size:clamp(40px,10vw,64px);font-weight:600;letter-spacing:.06em}
+.tap{position:relative;width:20px;height:20px;border-radius:50%;background:#EAF2FF;box-shadow:0 0 12px rgba(200,220,255,.8);animation:press 1s infinite}
+.tap::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px solid #EAF2FF;animation:ring 1s infinite}
+#spd{position:fixed;left:0;right:0;top:40%;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(30px,7vw,48px);letter-spacing:.08em;padding-left:.08em;opacity:0;transform:scale(.96);transition:opacity .35s,transform .35s}
+#spd.on{opacity:1;transform:scale(1)}
+@keyframes press{0%,100%{transform:translateY(0)}40%{transform:translateY(2px)}}
+@keyframes ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
+</style>
+<canvas id="c"></canvas>
+<div class="hud hide" id="hud"><div><span class="num" id="dist">0</span><small>M</small></div><div class="gem">✦ <span class="num" id="gems">0</span></div></div>
+<div class="panel" id="title"><div class="logo glow">NOCTWING</div><div class="tag glow">Fly through the neon night</div><button class="btn" id="startBtn">Start</button></div>
+<div id="spd" class="glow">Speed up</div>
+<div class="tip hide" id="tip"><div class="tipbox" id="tipbox"></div></div>
+<div class="panel hide" id="over"><div class="res"><div class="lbl sc">Score</div><div class="score glow" id="score">0</div><div class="stats"><div><div class="lbl">Distance</div><div class="val"><span id="odist">0</span><small>M</small></div></div><div><div class="lbl">✦</div><div class="val"><span id="ogems">0</span></div></div></div><div class="best" id="best"></div><button class="btn" id="againBtn">Retry</button></div></div>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W=0,H=0;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);
+
+// ===== カラス（SAMPORPHのラフ）=====
+const CROW=new Path2D('M124.8 -122.8 L122.8 -125.8 L116.2 -131.2 L103.0 -139.0 L93.8 -142.0 L88.2 -143.0 L76.5 -143.5 L74.5 -144.2 L71.5 -147.0 L65.5 -155.0 L61.5 -158.0 L53.0 -162.0 L44.2 -164.0 L33.0 -163.8 L25.0 -162.0 L15.2 -157.0 L7.2 -150.0 L-8.5 -128.2 L-34.5 -108.0 L-73.8 -73.2 L-98.2 -57.0 L-114.8 -45.0 L-121.8 -38.5 L-124.0 -35.2 L-124.0 -32.8 L-120.8 -30.5 L-116.2 -29.5 L-98.0 -29.2 L-87.8 -31.2 L-64.0 -38.8 L-44.5 -32.2 L-27.5 -29.2 L-21.5 -29.0 L-21.0 -28.2 L-12.8 -28.2 L-11.5 -29.5 L7.5 -31.0 L8.5 -28.2 L17.5 -28.2 L15.8 -33.5 L16.2 -34.2 L30.8 -40.5 L39.8 -46.2 L48.8 -54.2 L56.5 -64.0 L64.5 -79.5 L66.8 -86.2 L70.8 -104.5 L75.8 -116.5 L77.5 -119.0 L91.0 -121.8 L109.2 -122.2 L123.2 -121.0 L124.8 -121.8Z');
+const CEYES=[[33,-136],[52,-140]];
+const WING=new Path2D('M0 0C-28-16-86-22-136-4C-98 10-48 18 0 10Z');
+let CK=.62; // 謎の物体に対するカラスの大きさ
+let S=1,ground=0;
+// PC（横長の画面）だけ地面を下げて、カラスを少し小さく。スマホ（縦長）は従来どおり
+const isPC=()=>W>H&&W>=700;
+function layout(){S=Math.max(.42,Math.min(1,Math.min(W,H*1.4)*.195/292));ground=isPC()?H*.9:H*.83;CK=isPC()?.48:.62}
+
+// ===== 状態 =====
+const G={intro:1,mode:'title',t:0,cam:0,speed:0,dist:0,gems:0,shake:0,overT:0,best:0};
+try{G.best=+localStorage.getItem('samporph-crow-best')||0}catch(e){}
+const P={y:0,vy:0,flapT:0,wingP:0,blink:0,nextBlink:2,sq:0,rot:0,dead:false};
+// ===== はじめての人への案内 =====
+const TIP={shown:{},cur:null,t:0};
+let tutDone=false;try{tutDone=!!localStorage.getItem('samporph-crow-tut')}catch(e){}
+// マウス操作（PC）は「CLICK」、タッチ操作（スマホ）は「TAP」
+const FLAP_HTML=()=>'<span class="tap"></span><span class="glow">'+(matchMedia('(hover:hover) and (pointer:fine)').matches?'Click':'Tap')+'</span>';
+function tip(id,html,sec,force){if(TIP.shown[id]&&!force)return;TIP.shown[id]=1;TIP.cur=id;TIP.t=sec;$('tipbox').innerHTML=html;$('tip').classList.remove('hide')}
+function tipUpdate(dt){if(!TIP.cur)return;if(TIP.t<900)TIP.t-=dt;
+  if(TIP.t<=0||G.mode==='over'){TIP.cur=null;$('tip').classList.add('hide')}}
+function tutorial(dt){if(G.mode!=='play'||P.dead)return;
+  if(G.flaps>=1&&P.y<-ground*.12)G.airT=(G.airT||0)+dt;else if(P.y>=-1)G.airT=0;
+  if(G.airT>.9)G.flewOK=true;
+  const need=!G.flewOK||P.y>=-1;
+  if(need&&TIP.cur!=='flap'){TIP.shown.flap=0;tip('flap',FLAP_HTML(),999)}
+  if(!need&&TIP.cur==='flap')TIP.t=0;
+}
+let deco=[],obs=[],gems=[],parts=[],birds=[],flora=[],birdT=3,nextX=0;
+function rnd(i){const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)}
+const stars=Array.from({length:110},(_,i)=>({x:rnd(i),y:rnd(i+500)*.75,r:rnd(i+900)*1.1+.6,t:rnd(i+1300)*6}));
+
+// ===== 景色の切り替え：450mごとに 街 → 森 → 街 … =====
+// 画面上の位置 sx（奥行き par）にある物が、カラスの真上に来るときの距離(m)。
+// 景色を「その場で入れ替える」のではなく、世界の決まった地点に境目を置く（遠くの層ほど先に森が見えてくる）
+const ZONE=240;
+const worldD=(sx,par)=>G.dist+(sx-W*.3)/(par*40*S);
+// エリア：0 繁華街／2 工業地帯。繁華街からスタート
+// 1つのエリアの長さは200〜500mでランダム。繁華街と工業地帯が交互に入れ替わる（住宅街・森は使わない）
+let ZB=[0];function zoneOf(d){return 0} // エリアは分けない（繁華街の中に工場の建物などがランダムに混ざる）
+const isRes=d=>false,isFactory=d=>zoneOf(d)===2,isForest=d=>false; // 森は今回は使わない
+const forestAtX=wx=>isForest(G.dist+(wx-(G.cam+W*.3))/(40*S)); // 障害物（世界座標）用
+const factoryAtX=wx=>isFactory(G.dist+(wx-(G.cam+W*.3))/(40*S)),resAtX=wx=>isRes(G.dist+(wx-(G.cam+W*.3))/(40*S));
+
+function reset(){layout();ZB=[0];G.intro=1;G.animalAt=undefined;G.cam=0;G.speed=230*S;G.dist=0;G.gems=0;G.overT=0;G.firstGems=0;G.flaps=0;G.step=0;G.flash=0;G.airT=0;G.flewOK=false;G.topT=0;P.y=0;P.vy=0;P.dead=false;P.rot=0;obs=[];gems=[];parts=[];birds=[];deco=[];flora=[];birdT=3;nextX=W*1.1;$('dist').textContent='0';$('gems').textContent='0'}
+reset();
+function startGame(){if(G.mode!=='title'&&!(G.mode==='over'&&G.overT>.6))return;if(G.mode==='over')reset();
+  G.mode='takeoff';G.toT=0;$('title').classList.add('hide');$('over').classList.add('hide');$('hud').classList.remove('hide');P.vy=-760*S;P.flapT=.6;P.sq=.2;
+  for(let i=0;i<10;i++)parts.push({x:G.cam+W*.3+(Math.random()-.5)*60*S,y:-4*S,vx:(Math.random()-.5)*200*S,vy:-(60+Math.random()*120)*S,life:.6,r:(2+Math.random()*2.5)*S,c:'#3A4F86'})}
+function flap(){if(G.mode==='title'){startGame();return}if(G.mode==='over'){startGame();return}if(G.mode==='takeoff')G.mode='play';
+  if(P.dead)return;G.flaps=(G.flaps||0)+1;P.vy=-620*S;P.flapT=.28;P.sq=-.12;for(let i=0;i<3;i++)parts.push({x:G.cam+W*.3-30*S,y:P.y-50*S,vx:-(60+Math.random()*80)*S,vy:(Math.random()*60)*S,life:.5,r:(1.5+Math.random()*2)*S,c:'rgba(190,215,255,.6)'})}
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp'||e.key==='Enter')&&!e.repeat){flap();e.preventDefault()}});
+$('startBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();startGame()});
+$('againBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();startGame()});
+addEventListener('pointerdown',e=>{if(G.mode==='title'||G.mode==='over')return;e.preventDefault();flap()});
+
+// ===== 障害物と光るものを並べる =====
+// 種類：building（地面から）/ tree（森ゾーンの木）/ wire（電柱と電線）/ hang（上から吊り下がる看板）
+const HARD=()=>Math.min(1,Math.floor(G.dist/600)/3); // 600mごとに1段ずつ難しくなる（1800mで最大）
+const isGroundObs=o=>['building','tree','bush','animal','chimney','ltower','tank','fac','house','prop','bridge','sig','guard'].includes(o.k);
+function overlapsObs(gx,gy,o,m){m=m||34*S;
+  if(isGroundObs(o))return gx>o.x-m&&gx<o.x+o.w+m&&gy>ground-o.h-30*S-m;
+  if(o.k==='vine')return gx>o.x-m&&gx<o.x+o.w+m&&gy<Math.max(...o.lens)+40*S+m;
+  if(o.k==='wire'){if(Math.abs(gx-o.x)<m+30*S&&gy>o.py-40*S-m)return true;if(Math.abs(gx-o.x-o.w)<m+30*S&&gy>o.py-40*S-m)return true;
+    if(gx>o.x-m&&gx<o.x+o.w+m){const u=Math.max(0,Math.min(1,(gx-o.x)/o.w)),wy=o.py+Math.sin(u*Math.PI)*o.sag;return gy>wy-30*S-m&&gy<wy+50*S+m}}
+  return false}
+function gemFree(g){const gy=ground+g.y;return !obs.some(o=>overlapsObs(g.x,gy,o))}
+// 茂み：丸い葉の茂み・シダ・草・石。木とは別に、ランダムな位置に生える
+const TREE_BOT=.25;
+function makeBrush(w,bh){const it=[],nb=2+Math.floor(w/(55*S));
+  for(let k=0;k<2;k++)it.push({t:'fern',dx:(k?1:-1)*w*(.22+Math.random()*.2),h:bh*(1.05+Math.random()*.5),lean:(k?1:-1)*(.15+Math.random()*.25)});
+  for(let k=0;k<nb;k++){const u=nb>1?k/(nb-1):.5;it.push({t:'bush',dx:(u-.5)*w*.78+(Math.random()-.5)*10*S,r:bh*(.42+Math.random()*.28)*(1-.35*Math.abs(u-.5))})}
+  for(let k=0;k<2;k++)if(Math.random()<.75)it.push({t:'grass',dx:(Math.random()-.5)*w*.9,h:bh*(.5+Math.random()*.5)});
+  if(Math.random()<.45)it.push({t:'rock',dx:(Math.random()<.5?-1:1)*w*(.38+Math.random()*.12),r:(12+Math.random()*14)*S});
+  return {bh,it}}
+function spawn(){
+  const hd=HARD(),gap=(390+Math.random()*190)*S*(1.15-.2*Math.min(1,G.dist/180))*(1-.3*hd), x=nextX, r=Math.random(), d=Math.min(1,G.dist/1500);
+  const forest=forestAtX(x),factory=!forest&&factoryAtX(x),res=!forest&&!factory&&resAtX(x),down=!forest&&!factory&&!res;
+  let o,gapK=1;
+  // 森：電線のかわりに、上から垂れるツタ
+  if(forest&&G.dist>40&&r<.3){const L=ground*(.26+Math.random()*(.12+.1*hd)),n=3+Math.floor(Math.random()*3),lens=[];
+    for(let k=0;k<n;k++)lens.push(Math.min(ground*.6,L*(.72+Math.random()*.4)));o={k:'vine',x,w:(n-1)*46*S+30*S,lens}}
+  else if(res&&r<.36){const py=ground*(.42-.1*hd+Math.random()*(.22+.12*hd)),span=(300+Math.random()*130+110*hd)*S;o={k:'wire',res:1,x,w:span,py,sag:(22+Math.random()*24+20*hd)*S}}
+  else if(res){ // 住宅街：いただいた家の素材から。1〜3軒
+    const kinds=[['house_single_double_window',.16,.2,.08],['house_single_center_window',.16,.2,.08],['house_two_story_eave',.2,.3,.14],['house_two_story_balcony',.18,.3,.14],['house_three_story',.16,.44,.2],['garden_tree',.14,.22,.1]];
+    const mk=bx=>{let q=Math.random(),c=kinds[0];for(const kd of kinds){if(q<kd[1]){c=kd;break}q-=kd[1]}const h=ground*(c[2]+Math.random()*(c[3]+.08*hd));return {k:'house',a:c[0],x:bx,w:indW(c[0],h),h}};
+    const n=G.dist>40&&Math.random()<.4+.25*hd?2+Math.floor(Math.random()*(1+Math.round(hd))):1;o=mk(x);for(let k=1;k<n;k++){obs.push(o);o=mk(o.x+o.w+(10+Math.random()*40)*S)}if(n>1)o.row=n}
+  else if(false&&factory&&r<.32){ // 送電鉄塔は使わない
+    const pk=Math.min(ground*(.44+.06*hd-Math.random()*.1)/750,.62*S),py=ground-pk*750 /* スマホでは鉄塔が画面を占めすぎないよう上限 */,span=(460+Math.random()*140+120*hd)*S;o={k:'wire',fac:1,x,w:span,py,sag:(26+Math.random()*26+22*hd)*S}}
+  else if(factory){ // 工場：いただいた素材から。間を少しあけて1〜3棟
+    const kinds=[['smokestack',.22,.45,.27],['storage_tower',.2,.36,.24],['pipe_factory',.16,.4,.24],['lattice_warning_tower',.18,.34,.24],['storage_tank',.12,.17,.1],['factory_flat_roof',.12,.17,.08]];
+    const mk=bx=>{let q=Math.random(),c=kinds[0];for(const kd of kinds){if(q<kd[1]){c=kd;break}q-=kd[1]}const h=ground*(c[2]+Math.random()*(c[3]+.08*hd));return {k:'fac',a:c[0],x:bx,w:indW(c[0],h),h,smoke:Math.random()<.75,seed:Math.random()}};
+    const n=G.dist>40&&Math.random()<.35+.25*hd?2+Math.floor(Math.random()*(1+Math.round(hd))):1;o=mk(x);for(let k=1;k<n;k++){obs.push(o);o=mk(o.x+o.w+(14+Math.random()*40)*S)}if(n>1)o.row=n}
+  else if(!forest){o=spawnDT(x,hd);gapK=o.gapK||1}
+  else if(r<.5||forest){const mk=(bx)=>{const w=(120+Math.random()*90)*S,h=ground*(.2+Math.random()*(.3+.12*d+.14*hd));
+      if(!forest)return {k:'building',x:bx,w,h};
+      // 森：素材の5種の木からランダムに。高さは地面の高さの45〜80%（一番高い木でもカラスが上を通れる）
+      const ti=Math.floor(Math.random()*5),tt=ground*(.45+Math.random()*(.25+.1*Math.max(d,hd))),im=FI['ff'+ti],tw=im?(im.width-FPAD*2)*tt/TREE_H[ti]:tt*.75;return {k:'tree',x:bx,w:tw,h:tt,ti}};
+    // 森は木が2〜4本まとまって立つことが多い
+    const n=G.dist>40&&Math.random()<(forest?.5:.3)+.25*hd?2+Math.floor(Math.random()*((forest?2:2)+Math.round(hd))):1;
+    o=mk(x);for(let k=1;k<n;k++){obs.push(o);const nb=mk(o.x+o.w*(o.k==='tree'?.6+Math.random()*.25:1));o=nb}
+    if(n>1){o.row=n}}
+  else{const py=ground*(.4-.12*hd+Math.random()*(.25+.15*hd)),span=(300+Math.random()*120+120*hd)*S;o={k:'wire',x,w:span,py,sag:(30+Math.random()*30+25*hd)*S}}
+  obs.push(o);
+  // 森：茂みを木とは無関係なランダムな位置に（すき間を埋めるように）置く
+  if(forest){const span0=x-gap*.15,span1=o.x+o.w+gap*.68,nb=1+Math.floor(Math.random()*2.6);
+    for(let k=0;k<nb;k++){const bi=Math.floor(Math.random()*5),im=FI['fb'+bi];if(!im)continue;let bw=(90+Math.random()*100)*S,hh=bw*im.height/im.width;if(hh*.7>ground*.16){bw*=ground*.16/(hh*.7);hh=bw*im.height/im.width}
+      const bx=span0+Math.random()*Math.max(0,span1-span0-bw);obs.unshift({k:'bush',x:bx,w:bw,h:hh*.6,bi,flip:Math.random()<.5})}}
+  // 光るもの：障害物の手前に、通れる高さで弧を描いて置く
+  const n=Math.random()<.5?1:3+Math.floor(Math.random()*3), gx=(isGroundObs(o)&&o.row?o.x+o.w*.5:o.k==='vine'?o.x+o.w*.5:x-gap*.5);
+  let cy;
+  if(isGroundObs(o)){const run=obs.filter(b=>isGroundObs(b)&&b.x>=x-1);cy=ground-Math.max(o.h,...run.map(b=>b.h))-90*S}else if(o.k==='vine')cy=Math.max(...o.lens)+110*S;else cy=Math.random()<.5?o.py-90*S:o.py+o.sag+70*S;
+  cy=Math.max(ground*.12,Math.min(ground-40*S,cy));
+  // 置けなければ高さをずらし、それでも重なるものは置かない
+  for(const dy of [0,-80*S,80*S,-160*S,160*S]){const arc=[];for(let i=0;i<n;i++)arc.push({x:gx+(i-(n-1)/2)*55*S,y:cy+dy-Math.sin((i+.5)/n*Math.PI)*(n>1?30*S:0)-ground,got:false,t:Math.random()*6});
+    if(arc.every(g=>ground+g.y>ground*.08&&ground+g.y<ground-30*S&&gemFree(g))){gems.push(...arc);break}}
+  // 歩道橋の上には80%の確率で光るものを一列に並べる（通路の上、手すりより少し上）
+  if(o.k==='bridge'&&Math.random()<.8){const k=o.h/(624-149),[ca,cb]=BR_CUT[o.cut],x0=o.x+(600-91)*k,x1=o.x+(1590-91-(cb-ca))*k,n=Math.max(3,Math.min(7,Math.floor((x1-x0)/(55*S))+1)),st=(x1-x0)/(n-1),gy=-o.h-75*S;
+    for(let i=0;i<n;i++)gems.push({x:x0+i*st,y:gy-Math.sin((i+.5)/n*Math.PI)*30*S,got:false,t:Math.random()*6})} // 他と同じ円弧
+  gems=gems.filter(g=>g.got||gemFree(g));
+  // たまに地面でゴミ袋（森では切り株）を漁るカラス（ぶつかっても平気な景色）
+  const crow=(cx,cy,flip)=>({x:cx,y:cy,flip,t:Math.random()*5,state:'idle',vx:0,vy:0,wing:Math.random()*6});
+  if(((o.k==='building'&&!o.sign&&!o.tier)||o.k==='tank')&&Math.random()<.45){const n=1+(Math.random()<.35?1:0);for(let k=0;k<n;k++)deco.push({type:'perch',c:crow(o.x+(.15+.35*k+Math.random()*.15)*o.w,-(o.bh||o.h),Math.random()<.5?-1:1)})}
+  if(o.k==='wire'&&Math.random()<.55){const n=1+Math.floor(Math.random()*3);for(let k=0;k<n;k++){const u=.2+.6*(k+Math.random()*.6)/n;deco.push({type:'perch',c:crow(x+u*o.w,o.py+Math.sin(u*Math.PI)*o.sag-ground+2*S,Math.random()<.5?-1:1)})}}
+  if(G.dist>15&&Math.random()<.22){const gx2=o.x+o.w+gap*(.35+Math.random()*.3),n=1+(Math.random()<.5?1:0);deco.push({type:'bag',forest:forestAtX(gx2),x:gx2,t:Math.random()*5,cs:[crow(gx2-75*S,0,1),...(n>1?[crow(gx2+165*S,0,-1)]:[])]})}
+  nextX=o.x+o.w+gap*(forest?.68:gapK); // 森は木と木の間隔がせまい
+  // 森のレアな動物：ごくまれに、木と木の間に（オオカミか鹿）。一度出たらしばらく出ない
+  if(forest&&forestReady&&G.dist>(G.animalAt??ZONE*2+60)&&Math.random()<.14){const a=Math.random()<.5?'wolf':'deer',sz=animalSize(a),ax=o.x+o.w+gap*.35;
+    if(forestAtX(ax)&&forestAtX(ax+sz.w)){obs.push({k:'animal',a,x:ax,w:sz.w,h:sz.h*(a==='deer'?.78:.9),seed:Math.random()*100});nextX=Math.max(nextX,ax+sz.w+gap*.6);G.animalAt=G.dist+380+Math.random()*420}}
+  // 繁華街の塀・フェンス（当たり判定なし）
+  // 長さは短いもの〜長いもの（最大で通常の約5倍）。次の障害物の手前で止める
+  if(down)for(let fx=o.x+o.w+(16+Math.random()*50)*S;fx<nextX-100*S;){let fw=(Math.random()<.4?400+Math.random()*600:80+Math.random()*120)*S;fw=Math.min(fw,nextX-40*S-fx);
+    if(fw>60*S&&Math.random()<.6){const q=Math.random(),gk=70*S/175,gU=478*gk,gw=nextX-40*S-fx,gm=Math.max(2,Math.min(4,Math.floor((gw-144*gk)/gU)));if(q<.34){fw=(144+478*gm)*gk;nextX=Math.max(nextX,fx+fw+40*S);flora.push({t:'guard',x:fx,w:fw})} /* 入りきらないときは次の障害物までの間を少し広げる *//* ガードレール：飾り（当たり判定なし）。素材1枚分（柱3本）が最短 */else flora.push({t:fw>=290*S&&q<.67?'cfence':'rfence',x:fx,w:fw})}/* 金網は1枚分より短いときは使わない */fx+=fw+(120+Math.random()*220)*S}
+  // 住宅街の塀・フェンス（当たり判定なし）
+  if(res)for(let fx=o.x+o.w+(16+Math.random()*40)*S;fx<nextX-110*S;fx+=(220+Math.random()*260)*S)if(resAtX(fx)&&Math.random()<.65)flora.push({t:Math.random()<.5?'rwall':'rfence',x:fx,w:(100+Math.random()*120)*S});
+  // 工場地帯のフェンス（当たり判定なし）
+  if(factory)for(let fx=o.x+o.w+(20+Math.random()*60)*S;fx<nextX-120*S;fx+=(260+Math.random()*300)*S)if(factoryAtX(fx)&&Math.random()<.6)flora.push({t:'fence',x:fx,w:(110+Math.random()*90)*S});
+  // 森の地面の草木（当たり判定なし）。余白を残しつつ、何もない場所が長く続かない
+  for(let fx=x+Math.random()*40*S;fx<nextX;fx+=(40+Math.random()*80)*S){if(!forestAtX(fx))continue;const q=Math.random(),sd=Math.floor(Math.random()*1e4);
+    flora.push(q<.09?{t:'rock',x:fx,w:(46+Math.random()*70)*S,h:(20+Math.random()*28)*S,s:sd}:q<.2?{t:'fb',x:fx,i:2+Math.floor(Math.random()*3),w:(70+Math.random()*70)*S,flip:Math.random()<.5}:q<.6?{t:'grass',x:fx,h:(12+Math.random()*18)*S,s:sd}:{t:'sprig',x:fx,h:(22+Math.random()*30)*S,lean:(Math.random()-.5)*.6,s:sd})}
+}
+
+// ===== 前から飛んでくる鳥 =====
+function updateBirds(dt){
+  if(G.dist>25&&!P.dead){birdT-=dt;if(birdT<0){const hd=HARD();birdT=Math.max(1.1-.5*hd,3.2-G.dist/280)+Math.random()*(1.8-.9*hd);
+    // 前方に低い障害物が続くときは、低い位置（障害物のすぐ上）にも飛んでくる
+    let lowTop=0,cnt=0,low=true;for(const o of obs){if(o.x+o.w<G.cam+W*.45||o.x>G.cam+W*1.1)continue;const t=o.k==='wire'?ground-o.py+30*S:(o.h||0);cnt++;if(t>ground*.42){low=false;break}lowTop=Math.max(lowTop,t)}
+    const lowBird=low&&cnt>=1&&Math.random()<.7,n=lowBird?1:(Math.random()<.15+.45*hd?2:1);
+    const by=lowBird?ground-lowTop-(70*S+Math.random()*Math.max(10*S,ground*.42-lowTop-70*S)):ground*(.1+Math.random()*.42);
+    for(let k=0;k<n;k++)birds.push({x:G.cam+W+(120+k*90)*S,y:by+(k?(Math.random()<.5?-1:1)*90*S:0),vx:-(120+Math.random()*90+110*hd)*S,ph:Math.random()*7,wy:lowBird?(6+Math.random()*8)*S:(10+Math.random()*25+45*hd)*S})}}
+  if(G.topT>1.3&&!P.dead){G.topT=.5;const hd=HARD(),cy=ground+P.y-80*CK*S;
+    birds.push({x:G.cam+W+120*S,y:Math.max(14*S,cy),vx:-(170+90*hd)*S,ph:0,wy:6*S,guard:1})}
+  for(const b of birds){b.x+=b.vx*dt;b.ph+=dt*9;b.y+=Math.cos(b.ph*.35)*b.wy*dt}
+  birds=birds.filter(b=>b.x>G.cam-200*S)}
+// ===== 当たり判定（カラスの体を円で近似）=====
+function hitCircle(cx,cy,r){
+  for(const b of birds)if(Math.hypot(b.x-cx,b.y-cy)<r*1.7)return true;
+  for(const o of obs){
+    if(o.k==='building'){if(bldHit(o,cx,cy,r))return true}
+    else if(o.k==='guard'){if(guardHit(o,cx,cy,r))return true}
+    else if(o.k==='sig'){if(cx+r>o.x-10*S&&cx-r<o.x+o.w+10*S&&cy+r>ground-o.h-10*S&&sigHit(o,cx,cy,r))return true}
+    else if(o.k==='prop'){if(cx+r>o.x-20*S&&cx-r<o.x+o.w+20*S&&cy+r>ground-o.h-20*S&&II[o.a]&&indHit(o,cx,cy,r))return true}
+    else if(o.k==='bridge'){if(cx+r>o.x-10*S&&cx-r<o.x+o.w+10*S&&cy+r>ground-o.h-10*S&&bridgeHit(o,cx,cy,r))return true}
+    else if(o.k==='tree'){const b=treeBox(o);if(b&&cx+r>b.x&&cx-r<b.x+b.dw&&cy+r>b.y&&maskHit(MASK['ff'+o.ti],b.x,b.y,b.k,cx,cy,r))return true}
+    else if(o.k==='house'){if(cx+r>o.x-20*S&&cx-r<o.x+o.w+20*S&&cy+r>ground-o.h-20*S&&resReady&&indHit(o,cx,cy,r))return true}
+    else if(o.k==='fac'){if(cx+r>o.x-20*S&&cx-r<o.x+o.w+20*S&&cy+r>ground-o.h-20*S&&indHit(o,cx,cy,r))return true}
+    else if(o.k==='chimney'||o.k==='tank'||o.k==='ltower'){const ins=o.k==='ltower'?o.w*.1:0;if(cx+r>o.x+ins&&cx-r<o.x+o.w-ins&&cy+r>ground-o.h-(o.k==='chimney'?6*S:0))return true}
+    else if(o.k==='bush'){const gb=ground-tOff(o.x+o.w/2);if(cx+r*.6>o.x+o.w*.12&&cx-r*.6<o.x+o.w*.88&&cy+r*.7>gb-o.h)return true}
+    else if(o.k==='animal'){if(cx+r>o.x-20*S&&cx-r<o.x+o.w+20*S&&animalHit(o,cx,cy,r))return true}
+    else if(o.k==='vine'){for(let k=0;k<o.lens.length;k++){const sx=o.x+15*S+k*46*S;if(Math.abs(cx-sx)<16*S+r*.75&&cy-r*.75<o.lens[k])return true}}
+    else if(o.k==='hang'){if(cx+r>o.x&&cx-r<o.x+o.w&&cy-r<o.b)return true}
+    else if(o.k==='wire'){
+      if(o.fac&&indReady){if(pylonHit(o,cx,cy,r))return true;continue}
+      if(o.res&&resReady){if(poleHit(o,cx,cy,r))return true;continue}
+      if(o.fac){const top=o.py-40*S;for(const px of [o.x,o.x+o.w]){if(cy+r>top){const yy=Math.max(top,Math.min(ground,cy+r*.5)),hw=7*S+33*S*(yy-top)/(ground-top);if(Math.abs(cx-px)<hw+r*.7)return true}if(Math.abs(cx-px)<52*S+r*.5&&Math.abs(cy-o.py-13*S)<20*S+r*.5)return true}}
+      else{if(cx+r>o.x-9*S&&cx-r<o.x+9*S&&cy+r>o.py-36*S)return true;
+      if(cx+r>o.x+o.w-9*S&&cx-r<o.x+o.w+9*S&&cy+r>o.py-36*S)return true;}
+      if(cx>o.x&&cx<o.x+o.w){const u=(cx-o.x)/o.w;for(const off of [0,18*S,36*S]){const wy=o.py+off+Math.sin(u*Math.PI)*o.sag;if(Math.abs(cy-wy)<r*.75)return true}}
+    }}
+  return false}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;G.t+=dt;layout();
+  if(G.mode!=='title')G.intro=Math.max(0,G.intro-dt/1.1);
+  if(G.mode==='takeoff'){G.toT+=dt;P.vy+=900*S*dt;P.y+=P.vy*dt;P.wingP+=dt*20;G.cam+=G.speed*Math.min(1,G.toT/.8)*dt;if(G.toT>.8)G.mode='play'}
+  if(G.mode==='play'){
+    {const step=Math.floor(G.dist/300),tgt=Math.min(780,290+70*step)*S;if(step>(G.step||0)){G.flash=1;const e=$('spd');e.classList.add('on');clearTimeout(G.spdT);G.spdT=setTimeout(()=>e.classList.remove('on'),1300)}G.step=step;G.speed+=(tgt-G.speed)*Math.min(1,dt*1.2)} // 300mごとに少しずつ速く（約1秒かけて上がる）
+    if(!P.dead){G.cam+=G.speed*dt;G.dist+=G.speed*dt/(40*S)}
+    if(G.dist<8)nextX=Math.max(nextX,G.cam+W*1.6);else while(nextX<G.cam+W*1.6)spawn();
+    if(!G.firstGems&&G.dist>3){G.firstGems=1;for(let i=0;i<4;i++)gems.push({x:G.cam+W*1.15+i*55*S,y:-ground*.42-Math.sin((i+.5)/4*Math.PI)*30*S,got:false,t:Math.random()*6})}
+    updateBirds(dt);
+    {const px2=G.cam+W*.3,py2=P.y-60*CK*S;
+    for(const d of deco){d.t=(d.t||0)+dt;for(const c of (d.type==='bag'?d.cs:[d.c])){c.t+=dt;
+      const perch=d.type!=='bag',dx=c.x-px2;
+      const near=perch?(dx<150*S&&dx>-30*S&&Math.abs(c.y-py2)<140*S):(dx<W*.45&&dx>0&&Math.abs(c.y-py2)<260*S);
+      if(perch&&c.state==='idle'&&dx<-40*S&&!c.watch){c.passT=(c.passT??(.12+Math.random()*.45))-dt;if(c.passT<=0)c.watch=1}
+      if(c.state==='idle'&&near){c.state='fly';c.vy=-(150+Math.random()*80)*S;c.vx=G.speed+(60+Math.random()*60)*S;c.fade=1}
+      if(c.state==='fly'){c.vy-=120*S*dt;c.y+=c.vy*dt;c.x+=c.vx*dt;c.wing+=dt*20;c.fade=Math.max(0,c.fade-dt*.9)}}}
+    deco=deco.filter(d=>(d.type==='bag'?d.x:d.c.x)>G.cam-300*S);}
+    obs=obs.filter(o=>o.x+o.w>G.cam-200*S);flora=flora.filter(f=>f.x+(f.t==='rfence'||f.t==='cfence'||f.t==='guard'?f.w+600*S:300*S)>G.cam);/* 右端まで画面の外に出てから消す */gems=gems.filter(g=>g.x>G.cam-200*S);
+    P.vy+=1500*S*dt;if(!P.dead)P.vy=Math.min(P.vy,520*S);P.y+=P.vy*dt;
+    if(P.y<-ground+30*S){P.y=-ground+30*S;P.vy=Math.max(0,P.vy)}
+    if(P.y>0){P.y=0;P.vy=0;if(P.dead&&G.overT===0)gameOver()}
+    G.gOff=tOff(G.cam+W*.3);const px=G.cam+W*.3,cy=ground-G.gOff+P.y-80*CK*S,r=44*CK*S;
+    if(!P.dead&&cy<ground*.16)G.topT+=dt;else G.topT=Math.max(0,G.topT-dt*2);
+    if(!P.dead&&hitCircle(px,cy,r)){P.dead=true;P.vy=-300*S;G.shake=.4;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){};for(let i=0;i<16;i++){const a=Math.random()*7,v=(150+Math.random()*250)*S;parts.push({x:px,y:P.y-80*CK*S,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.8,r:(2+Math.random()*3)*S,c:'#CFE0FF'})}}
+    if(P.dead){P.rot+=dt*6;if(P.y>=0&&G.overT===0)gameOver()}
+    for(const g of gems){if(g.got)continue;if(Math.hypot(g.x-px,ground+g.y-cy)<r+18*S&&!P.dead){g.got=true;G.gems++;$('gems').textContent=G.gems;
+      for(let i=0;i<8;i++){const a=Math.random()*7,v=(80+Math.random()*160)*S;parts.push({x:g.x,y:g.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5,r:(1.5+Math.random()*2)*S,c:'#EAF2FF',nog:1})}}}
+    $('dist').textContent=Math.floor(G.dist);
+  }else if(G.mode==='title'){P.y=0;P.peck=Math.max(0,Math.sin(G.t*2.2))**6}
+  else if(G.mode==='over'){G.overT+=dt}
+  tutorial(dt);tipUpdate(dt);
+  P.flapT=Math.max(0,P.flapT-dt);P.wingP+=dt*(P.flapT>0?28:7);
+  P.sq+=(-P.sq)*Math.min(1,dt*8);if(G.mode==='play'&&P.y>=-1&&!P.dead)P.walkP=(P.walkP||0)+dt*18;P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=2.5+Math.random()*3}P.blink=Math.max(0,P.blink-dt);
+  for(const p of parts){if(!p.nog)p.vy+=700*S*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+  parts=parts.filter(p=>p.life>0);
+  G.shake=Math.max(0,G.shake-dt);G.flash=Math.max(0,(G.flash||0)-dt*1.4);
+  draw();requestAnimationFrame(frame);
+}
+function gameOver(){G.mode='over';$('spd').classList.remove('on');tutDone=true;try{localStorage.setItem('samporph-crow-tut','1')}catch(e){};TIP.shown={};G.overT=0.001;const score=Math.floor(G.dist)+G.gems*50;let nb=false;if(score>G.best){G.best=score;nb=true;try{localStorage.setItem('samporph-crow-best',score)}catch(e){}}
+  $('score').textContent=score;$('odist').textContent=Math.floor(G.dist);$('ogems').textContent=G.gems;$('best').innerHTML=nb?'New best':'Best <span class="num">'+G.best+'</span>';$('best').classList.toggle('new',nb);
+  $('over').classList.remove('hide');$('hud').classList.add('hide')}
+
+// ===== 描画 =====
+// 丘：森の区間だけ、稜線に木の先がギザギザに並ぶ
+function hills(par,base,amp,col,seed){const st=Math.max(6,11*S);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-W,ground);
+  for(let j=Math.floor((G.cam*par-W)/st);j*st<=G.cam*par+W*2;j++){const q=j*st,x=q-G.cam*par,k=Math.max(0,Math.min(1,(q-W*.95)/(W*.9)));
+    let y=ground-k*(ground-base+amp*(Math.sin(q*.0021+seed)*.6+Math.sin(q*.0053+seed*2)*.3+Math.sin(q*.011+seed*3)*.1));
+      ctx.lineTo(x,y)}ctx.lineTo(W*2,ground);ctx.closePath();ctx.fill()}
+// エゾマツのような木：細かい枝が段々に垂れる、先のとがったシルエット（左右は少し不揃い）
+function sprucePath(cx,base,w,h,seed,bot){const p=new Path2D(),top=base-h,ch=h*(1-(bot||.04)),n=Math.max(6,Math.min(16,Math.round(5+ch/(H*.043)))),st=ch/n;
+  const side=(sg,sd)=>{const pts=[];for(let k=1;k<=n;k++){const f=k/n,y=top+ch*f,hw=w/2*Math.pow(f,.92)*(.84+.3*rnd(seed+k*7+sd));
+      pts.push([sg*hw*.74,y-st*.62],[sg*hw,y+st*.08]);if(k<n)pts.push([sg*hw*.52,y-st*.12])}return pts};
+  const R=side(1,0),L=side(-1,50),tw=Math.max(2,w*.05);
+  p.moveTo(cx,top-h*.03);for(const [dx,y] of R)p.lineTo(cx+dx,y);p.lineTo(cx+tw,top+ch);p.lineTo(cx+tw,base);p.lineTo(cx-tw,base);p.lineTo(cx-tw,top+ch);
+  for(let i=L.length-1;i>=0;i--)p.lineTo(cx+L[i][0],L[i][1]);p.closePath();return p}
+// 奥の街並み／森：置き場所は世界に固定。右へ行くほど建つ確率が上がる（その場で突然現れない）
+function city2(par,col,winA,seed,minH,maxH,startW,ramp){const slot=150*S,x0=W*startW;
+  const i0=Math.max(0,Math.floor((G.cam*par-x0-W*.2)/slot)),i1=Math.floor((G.cam*par-x0+W*2)/slot)+1;
+  for(let i=i0;i<=i1;i++){
+    const w=(100+rnd(i+seed+11)*90)*S,x=x0+i*slot+rnd(i+seed+5)*(slot-w*.5)-G.cam*par;
+    if(isForest(worldD(x+w*.5,par)))continue;
+    if(false){
+      ctx.fillStyle=col;
+      for(let k=0;k<4;k++){const u=k/4+rnd(i*9+k+seed)*.2,tx=x+w*u,q=rnd(i*5+k*3+seed),th=(minH*.35+Math.pow(q,1.3)*(maxH-minH*.35))*H,tw=th*(.36+rnd(i+k+seed)*.14);
+        ctx.fill(sprucePath(tx,ground,tw,th,i*13+k+seed))}
+      // 窓のかわりに、ほたるがちらちら光る
+      for(let k=0;k<3;k++){if(rnd(i*31+k*7+seed)>.55)continue;const fx=x+rnd(i*13+k+seed)*w+Math.sin(G.t*.6+k+i)*8*S,fy=ground-(.08+rnd(i*17+k+seed)*.3)*H+Math.cos(G.t*.8+k*2+i)*6*S,a=winA*(.35+.65*Math.max(0,Math.sin(G.t*1.6+i*3+k*2)));
+        ctx.fillStyle=`rgba(255,243,214,${a})`;ctx.fillRect(fx,fy,Math.max(2,3*S),Math.max(2,3*S))}
+      continue}
+    const dens=Math.min(.92,.12+.8*i/ramp);if(rnd(i*3+seed)>dens)continue;
+    const grow=Math.min(1,.45+.55*i/ramp),h=(minH+rnd(i+seed+40)*(maxH-minH))*H*grow;
+    if(isRes(worldD(x+w*.5,par))){resBG(x,w,h,par<.4?'far':'near',i+seed);continue}
+    if(isFactory(worldD(x+w*.5,par))){if(indReady)indBG(x,w,h,par<.4?'far':'near',i+seed);else facBlock(x,w,h,col,winA,i+seed);continue}
+    ctx.fillStyle=col;ctx.fillRect(x,ground-h,w,h);
+    {const q=rnd(i*7+seed+3);if(q<.28){const tw=w*(.45+rnd(i+seed+8)*.2),th=h*(.1+rnd(i+seed+9)*.12);ctx.fillRect(x+(w-tw)*rnd(i+seed+10),ground-h-th,tw,th)}
+     else if(q<.5){const ax=x+w*(.2+rnd(i+seed+12)*.6);ctx.fillRect(ax-1.5*S,ground-h-(22+rnd(i+seed+13)*30)*S,3*S,(22+rnd(i+seed+13)*30)*S)}
+     else if(q<.66){ctx.fillRect(x+w*.15,ground-h-12*S,w*.22,12*S);ctx.fillRect(x+w*.55,ground-h-8*S,w*.18,8*S)}}
+    ctx.fillStyle=`rgba(255,243,214,${winA})`;const ww=Math.max(4,10*S),wh=Math.max(6,14*S);
+    for(let c=0;c<Math.floor(w/(34*S));c++)for(let r=0;16*S+r*40*S+wh<h-10*S;r++)if(rnd(i*97+c*13+r*7+seed)<.28)ctx.fillRect(x+12*S+c*34*S,ground-h+16*S+r*40*S,ww,wh)}}
+// 森だけの手前の木立（障害物より奥、背景より手前）
+function woods(par,col,seed){const slot=80*S;ctx.fillStyle=col;
+  for(let i=Math.floor((G.cam*par-W*.3)/slot);i*slot<=G.cam*par+W*2;i++){const x=i*slot+rnd(i+seed)*slot*.5-G.cam*par;
+    if(!isForest(worldD(x,par))||rnd(i*3+seed)<.25)continue;const th=(.07+Math.pow(rnd(i+seed+40),1.2)*.3)*H,tw=th*(.4+rnd(i+seed+9)*.14);ctx.fill(sprucePath(x,ground,tw,th,i*7+seed));
+    ctx.beginPath();for(const [ox,f] of [[-.5,.8],[0,1],[.55,.85]]){const rr=Math.max(14*S,tw*.32)*f;ctx.moveTo(x+ox*tw*.7+rr,ground-rr*.35);ctx.arc(x+ox*tw*.7,ground-rr*.35,rr,0,7)}ctx.fill()}}
+function lamp(lx){const ph=H*.25,by=ground-ph,gr=Math.max(200,ph*.85);
+  const g=ctx.createRadialGradient(lx,by,4,lx,by,gr);g.addColorStop(0,'rgba(170,200,245,.45)');g.addColorStop(.4,'rgba(90,130,200,.18)');g.addColorStop(1,'rgba(60,100,180,0)');ctx.fillStyle=g;ctx.fillRect(lx-gr,by-gr,gr*2,gr*2);
+  const cg=ctx.createLinearGradient(0,by,0,ground);cg.addColorStop(0,'rgba(150,190,245,.10)');cg.addColorStop(1,'rgba(150,190,245,.02)');ctx.fillStyle=cg;ctx.beginPath();ctx.moveTo(lx-6,by);ctx.lineTo(lx+6,by);ctx.lineTo(lx+ph*.45,ground);ctx.lineTo(lx-ph*.45,ground);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1C2B52';ctx.fillRect(lx-2,by,4,ph);ctx.fillStyle='#F4F8FF';ctx.beginPath();ctx.arc(lx,by,Math.max(8,12*S),0,7);ctx.fill()}
+// 森では街灯のかわりに、ほたるの群れ
+function glade(lx,i){const ph=H*.25,by=ground-ph,gr=Math.max(200,ph*.85);
+  for(let k=0;k<9;k++){const fx=lx+(rnd(i*19+k)-.5)*gr*1.1+Math.sin(G.t*(.5+rnd(k+i)*.6)+k)*22*S,fy=by+(rnd(i*23+k+5)-.1)*ph*.9+Math.cos(G.t*(.6+rnd(k*3+i)*.5)+k*2)*16*S,a=.25+.75*Math.max(0,Math.sin(G.t*2+k*1.7+i));
+    const r=Math.max(2,3*S);const fg=ctx.createRadialGradient(fx,fy,0,fx,fy,r*5);fg.addColorStop(0,`rgba(255,243,214,${.35*a})`);fg.addColorStop(1,'rgba(255,243,214,0)');ctx.fillStyle=fg;ctx.fillRect(fx-r*5,fy-r*5,r*10,r*10);
+    ctx.fillStyle=`rgba(255,248,226,${a})`;ctx.beginPath();ctx.arc(fx,fy,r*.7,0,7);ctx.fill()}}
+function rim(top,bottom){const r=ctx.createLinearGradient(0,top,0,top+(bottom-top)*.35);r.addColorStop(0,'rgba(205,225,255,.9)');r.addColorStop(1,'rgba(205,225,255,0)');return r}
+function bodyPaint(path,top){ctx.fillStyle='#0A1228';ctx.fill(path);const r=ctx.createLinearGradient(0,top,0,top*.35);r.addColorStop(0,'rgba(205,225,255,.95)');r.addColorStop(1,'rgba(205,225,255,0)');
+  ctx.save();ctx.shadowColor='rgba(150,190,255,.6)';ctx.shadowBlur=10;ctx.lineWidth=2.4;ctx.strokeStyle=r;ctx.lineJoin='round';ctx.stroke(path);ctx.restore()}
+function eyes(list,r,blink,k){ctx.fillStyle='#EAF2FF';ctx.shadowColor='rgba(190,215,255,.9)';ctx.shadowBlur=Math.max(1.5,r*S*k*1.6);const by=blink>0?.15:1;
+  for(const [x,y] of list){ctx.save();ctx.translate(x,y);ctx.scale(1,by);ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.restore()}ctx.shadowBlur=0}
+function drawCrow(air,wing,blink,walk,ko){ctx.strokeStyle='#3A4F86';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=7;ctx.beginPath();
+  if(!air&&walk!=null){for(const [hx,o] of [[-17,0],[11,Math.PI]]){const p=walk+o,dx=Math.sin(p)*11,lf=Math.max(0,Math.cos(p))*7;ctx.moveTo(hx,-28);ctx.lineTo(hx+5+dx,-3-lf);ctx.lineTo(hx+20+dx,-2-lf)}}
+  else if(!air){ctx.moveTo(-17,-28);ctx.lineTo(-12,-3);ctx.lineTo(3,-2);ctx.moveTo(11,-28);ctx.lineTo(18,-4);ctx.lineTo(33,-2)}else{ctx.moveTo(-14,-30);ctx.lineTo(-34,-14);ctx.moveTo(8,-30);ctx.lineTo(-10,-14)}ctx.stroke();
+  bodyPaint(CROW,-165);if(air){ctx.save();ctx.translate(-10,-92);ctx.rotate(-.15-Math.sin(wing)*.85);bodyPaint(WING,-30);ctx.restore()}
+  if(ko){ctx.strokeStyle='#EAF2FF';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.shadowColor='rgba(190,215,255,.9)';ctx.shadowBlur=4;ctx.beginPath();for(const [ex,ey] of CEYES){const a=5.5;ctx.moveTo(ex-a,ey-a);ctx.lineTo(ex+a,ey+a);ctx.moveTo(ex+a,ey-a);ctx.lineTo(ex-a,ey+a)}ctx.stroke();ctx.shadowBlur=0}
+  else eyes(CEYES,2.6,blink,CK)}
+
+function beacon(x,y){const on=Math.sin(G.t*5+x*.01)>-.2;const r=Math.max(3,5*S);
+  if(on){const g=ctx.createRadialGradient(x,y,0,x,y,r*6);g.addColorStop(0,'rgba(255,90,80,.55)');g.addColorStop(1,'rgba(255,90,80,0)');ctx.fillStyle=g;ctx.fillRect(x-r*6,y-r*6,r*12,r*12)}
+  ctx.fillStyle=on?'#FF6A5C':'#5A2A30';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+// 影絵の木：ビルと同じく、黒い面＋上からの青白い縁取り
+function drawTree(o,x){const p=sprucePath(x+o.w/2,ground,o.w,o.h,Math.floor(o.x),TREE_BOT);
+  ctx.strokeStyle=rim(ground-o.h,ground);ctx.lineWidth=4.4;ctx.lineJoin='round';ctx.stroke(p);ctx.fillStyle='#060A18';ctx.fill(p);
+}
+// シダ：しなる軸に、先へ行くほど小さくなる葉が左右に並ぶ
+function fern(x,h,lean,col,seed){for(const a of [-.55,0,.5]){const ang=a+lean,L=h*(1-Math.abs(a)*.25),tx=x+Math.sin(ang)*L,ty=ground-Math.cos(ang)*L*.95,cx2=x+Math.sin(ang)*L*.35,cy2=ground-L*.75;
+    const pt=u=>[(1-u)*(1-u)*x+2*(1-u)*u*cx2+u*u*tx,(1-u)*(1-u)*ground+2*(1-u)*u*cy2+u*u*ty];
+    ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.2,2*S);ctx.beginPath();for(let i=0;i<=12;i++){const [px,py]=pt(i/12);i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
+    ctx.fillStyle=col;for(let i=2;i<12;i++){const u=i/12,[px,py]=pt(u),[qx,qy]=pt(u+.02),d=Math.atan2(qy-py,qx-px),sz=(1-u)*h*.16+2*S;
+      for(const sg of [-1,1]){ctx.save();ctx.translate(px,py);ctx.rotate(d+sg*1.05);ctx.beginPath();ctx.ellipse(sz*.55,0,sz*.6,sz*.2,0,0,7);ctx.fill();ctx.restore()}}}}
+function grassTuft(x,h,col){ctx.fillStyle=col;ctx.beginPath();for(const [dx,lean,f] of [[-6,-14,.7],[-2,-5,1],[2,4,.9],[6,15,.65],[0,9,.8]]){const bx=x+dx*S;ctx.moveTo(bx-2.2*S,ground);ctx.quadraticCurveTo(bx,ground-h*f*.6,bx+lean*S,ground-h*f);ctx.quadraticCurveTo(bx+1*S,ground-h*f*.5,bx+2.2*S,ground)}ctx.fill()}
+function drawBrush(cx,b,seed){const top=ground-b.bh*1.4,dark='#060A18';
+  for(const e of b.it)if(e.t==='fern')fern(cx+e.dx,e.h,e.lean,dark,seed);
+  const bp=new Path2D();for(const e of b.it)if(e.t==='bush'){const bx=cx+e.dx;for(const [ox,oy,f] of [[0,-.5,.66],[-.55,-.36,.56],[.55,-.36,.56],[-.9,-.2,.42],[.9,-.2,.42],[-.32,-.84,.46],[.32,-.84,.46],[0,-1.06,.38],[-.68,-.62,.36],[.68,-.62,.36]]){const rr=e.r*f;bp.moveTo(bx+ox*e.r+rr,ground+oy*e.r);bp.arc(bx+ox*e.r,ground+oy*e.r,rr,0,7)}}
+  bp.rect(cx-1,ground-2,2,2);ctx.save();ctx.beginPath();ctx.rect(cx-2000,0,4000,ground);ctx.clip();ctx.strokeStyle=rim(top,ground);ctx.lineWidth=4.4;ctx.stroke(bp);ctx.fillStyle=dark;ctx.fill(bp);ctx.restore();
+  for(const e of b.it){if(e.t==='grass')grassTuft(cx+e.dx,e.h,dark);
+    else if(e.t==='rock'){const rx=cx+e.dx,r=e.r;ctx.beginPath();ctx.moveTo(rx-r*1.3,ground);ctx.bezierCurveTo(rx-r*1.25,ground-r*.9,rx+r*.2,ground-r*1.15,rx+r*1.3,ground);ctx.closePath();ctx.fillStyle='#141E38';ctx.fill();
+      ctx.strokeStyle='rgba(205,225,255,.5)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(rx-r*1.1,ground-r*.55);ctx.bezierCurveTo(rx-r*.8,ground-r*.95,rx+r*.1,ground-r*1.05,rx+r*.75,ground-r*.55);ctx.stroke()}}}
+// 上から垂れ下がるツタ（葉っぱつき）
+function drawVine(o,x){o.lens.forEach((L,k)=>{const bx=x+15*S+k*46*S,ph=o.x*.01+k*1.7,sw=Math.sin(G.t*1.2+ph)*10*S,pts=[];
+    for(let i=0;i<=30;i++){const u=i/30;pts.push([bx+Math.sin(u*3+ph)*12*S*u+sw*u*u,u*L])}
+    const line=(w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.stroke()};
+    line(7*S,'rgba(205,225,255,.35)');line(4.5*S,'#060A18');
+    for(let i=2;i<30;i+=2){const [a,b]=pts[i],sg=i%4?1:-1;ctx.save();ctx.translate(a,b);ctx.rotate(sg*.9+Math.sin(G.t+i+ph)*.1);
+      ctx.beginPath();ctx.ellipse(sg*10*S,0,11*S,5.5*S,0,0,7);ctx.fillStyle='#060A18';ctx.fill();ctx.strokeStyle='rgba(205,225,255,.55)';ctx.lineWidth=1.3;ctx.stroke();ctx.restore()}
+    const [ex,ey]=pts[30];ctx.strokeStyle='#060A18';ctx.lineWidth=4*S;ctx.beginPath();ctx.arc(ex+8*S,ey,8*S,Math.PI,Math.PI*2.6);ctx.stroke()})}
+function drawObs(o){const x=o.x-G.cam;if(x>W+50||x+o.w<-50)return;
+  if(o.k==='tree'){const b=treeBox(o);if(b)ctx.drawImage(b.im,b.x-G.cam,b.y,b.dw,b.dh)}
+  else if(o.k==='bush')fBush(o.bi,x+o.w/2,o.w,o.flip);
+  else if(o.k==='chimney')drawChimney(o,x);else if(o.k==='ltower')drawLTower(o,x);else if(o.k==='tank')drawTank(o,x);else if(o.k==='fac')drawInd(o,x);else if(o.k==='house'){if(resReady){const b=indBox(o.a,x,o.h,ground);ctx.drawImage(b.im,b.x,b.y,b.dw,b.dh)}}else if(o.k==='wire'&&o.res&&resReady)drawPoles(o,x);else if(o.k==='wire'&&o.fac){if(indReady)drawPylons(o,x);else drawPylonWire(o,x)}
+  else if(o.k==='vine')drawVine(o,x);
+  else if(o.k==='building'&&o.parts)drawBld(o,x);
+  else if(o.k==='prop'){const im=II[o.a];if(im){const b=indBox(o.a,x,o.h,ground),fl=o.a==='streetlight',m=propMid(o.a,b); // 街灯はスタート画面と同じ向き（左右反転）
+    silDraw(o.a,(c,dx,dy)=>{if(fl){ctx.save();ctx.translate(2*m,0);ctx.scale(-1,1)}ctx.drawImage(c,b.x+dx,b.y+dy,b.dw,b.dh);if(fl)ctx.restore()});if(fl)lampGlow(b,m)}}
+  else if(o.k==='bridge')drawBridge(o,x);
+  else if(o.k==='sig')drawSig(o,x);
+  else if(o.k==='guard')fGuard(x,o.w);
+  else if(o.k==='building'){ctx.fillStyle='#060A18';ctx.fillRect(x,ground-o.h,o.w,o.h);
+    ctx.strokeStyle=rim(ground-o.h,ground);ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x,ground);ctx.lineTo(x,ground-o.h);ctx.lineTo(x+o.w,ground-o.h);ctx.lineTo(x+o.w,ground);ctx.stroke();
+    ctx.fillStyle='rgba(255,243,214,.55)';const cols=Math.floor((o.w-20*S)/(30*S));for(let c=0;c<cols;c++)for(let r=0;20*S+r*38*S<o.h-30*S;r++)if(rnd(Math.floor(o.x)+c*31+r*7)<.35)ctx.fillRect(x+14*S+c*30*S,ground-o.h+20*S+r*38*S,Math.max(4,10*S),Math.max(6,14*S));
+    ctx.fillStyle='#060A18';ctx.fillRect(x+o.w*.6,ground-o.h-26*S,24*S,26*S);ctx.fillRect(x+o.w*.6-4*S,ground-o.h-30*S,32*S,6*S);ctx.strokeStyle='rgba(205,225,255,.6)';ctx.lineWidth=2;ctx.strokeRect(x+o.w*.6-4*S,ground-o.h-30*S,32*S,6*S);
+    ctx.strokeStyle='#3A4F86';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+o.w*.25,ground-o.h);ctx.lineTo(x+o.w*.25,ground-o.h-40*S);ctx.stroke();beacon(x+o.w*.25,ground-o.h-42*S)}
+  else if(o.k==='hang'){ctx.strokeStyle='#3A4F86';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+o.w*.2,0);ctx.lineTo(x+o.w*.2,o.b-60*S);ctx.moveTo(x+o.w*.8,0);ctx.lineTo(x+o.w*.8,o.b-60*S);ctx.stroke();
+    ctx.fillStyle='#060A18';ctx.fillRect(x,o.b-60*S,o.w,60*S);ctx.strokeStyle='rgba(205,225,255,.8)';ctx.lineWidth=2;ctx.strokeRect(x,o.b-60*S,o.w,60*S);
+    {const fl=Math.sin(G.t*13+o.x)>-.9?1:.4;const ng=ctx.createRadialGradient(x+o.w/2,o.b-30*S,4,x+o.w/2,o.b-30*S,o.w);ng.addColorStop(0,`rgba(140,190,255,${.35*fl})`);ng.addColorStop(1,'rgba(140,190,255,0)');ctx.fillStyle=ng;ctx.fillRect(x-o.w*.5,o.b-30*S-o.w,o.w*2,o.w*2);ctx.fillStyle=`rgba(150,190,255,${.4*fl})`;ctx.fillRect(x+10*S,o.b-50*S,o.w-20*S,40*S)}beacon(x+o.w/2,o.b-66*S);
+    ctx.fillStyle='rgba(220,235,255,.8)';ctx.font=`500 ${Math.max(11,20*S)}px "Zen Kaku Gothic New",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(['ネオン','BAR','24h','SALE'][Math.floor(rnd(Math.floor(o.x))*4)],x+o.w/2,o.b-30*S)}
+  else{ // 電柱：太い柱、腕木、碍子、変圧器、3本の電線、赤い灯
+    ctx.strokeStyle='rgba(205,230,255,.95)';ctx.lineWidth=2.4;
+    for(const off of [-14*S,4*S,22*S]){ctx.beginPath();for(let i=0;i<=24;i++){const u=i/24,wx=x+u*o.w,wy=o.py+off+14*S+Math.sin(u*Math.PI)*o.sag;i?ctx.lineTo(wx,wy):ctx.moveTo(wx,wy)}ctx.stroke()}
+    for(const [i,px] of [[0,x],[1,x+o.w]]){const pw=Math.max(8,16*S);
+      ctx.fillStyle='#060A18';ctx.fillRect(px-pw/2,o.py-30*S,pw,ground-o.py+30*S);
+      ctx.strokeStyle=rim(o.py-30*S,ground);ctx.lineWidth=2.6;ctx.strokeRect(px-pw/2,o.py-30*S,pw,ground-o.py+30*S);
+      ctx.fillStyle='#060A18';ctx.fillRect(px-40*S,o.py-6*S,80*S,8*S);ctx.strokeStyle='rgba(205,225,255,.8)';ctx.lineWidth=2;ctx.strokeRect(px-40*S,o.py-6*S,80*S,8*S);
+      ctx.fillStyle='#C9D8F5';for(const dx of [-34,-12,12,34])ctx.fillRect(px+dx*S-3*S,o.py-14*S,6*S,8*S);
+      if(i===0){ctx.fillStyle='#060A18';ctx.beginPath();ctx.roundRect(px+pw/2,o.py+40*S,26*S,40*S,6*S);ctx.fill();ctx.strokeStyle='rgba(205,225,255,.6)';ctx.lineWidth=2;ctx.stroke()}
+      ctx.fillStyle='rgba(255,220,120,.85)';for(let k=0;k<3;k++)ctx.fillRect(px-pw/2,o.py+110*S+k*26*S,pw,8*S);
+      beacon(px,o.py-36*S)}
+  }
+}
+function drawBird(b){const x=b.x-G.cam,y=b.y;if(x<-120||x>W+120)return;
+  ctx.save();ctx.translate(x,y+70*CK*S);ctx.rotate(.08*Math.sin(b.ph*.35));ctx.scale(-S*CK,S*CK);drawCrow(true,b.ph,0);ctx.restore()}
+const BAG=new Path2D('M-55 0C-64-40-50-80-14-92C-18-100-24-110-16-114C-10-116-4-106 0-100C4-106 12-118 20-114C28-110 20-98 14-92C50-80 64-40 55 0Z');
+const STUMP_BODY=new Path2D('M-64 0C-52-6-46-14-44-26L-40-74C-40-84 40-84 40-74L44-26C46-14 52-6 64 0Z'),STUMP_CUT=new Path2D('M-30-72L-12-66 M6-70L22-64');
+function decoCrow(c,ground0){const x=c.x-G.cam;if(x<-200||x>W+200||c.y<-ground*1.4)return;
+  if(c.state==='fly'){if(c.fade<=0)return;ctx.save();ctx.globalAlpha=c.fade;ctx.translate(x,ground+c.y);ctx.scale(S*CK*.9,S*CK*.9);ctx.rotate(-.25);drawCrow(true,c.wing,0);ctx.restore();return}
+  const pk=Math.max(0,Math.sin(c.t*2.4+c.wing))**6,look=Math.sin(c.t*.8+c.wing)>.6?-1:1,gb=ground0?groundAt(x):ground;
+  if(ground0){ctx.fillStyle='rgba(4,6,14,.7)';ctx.beginPath();ctx.ellipse(x,gb+3,60*CK*S,Math.max(3,7*S),0,0,7);ctx.fill()}
+  ctx.save();ctx.translate(x,gb+c.y);ctx.scale(c.watch?1:c.flip*(ground0?1:look),1);ctx.translate(40*CK*S,0);ctx.rotate(pk*(ground0?.6:.3));ctx.translate(-40*CK*S,0);ctx.scale(S*CK,S*CK);drawCrow(false,0,0);ctx.restore()}
+function drawDeco(d){
+  if(d.type==='bag'){const x=d.x-G.cam;if(x>-200&&x<W+200){ctx.save();ctx.translate(x+40*S,groundAt(x+40*S)+2*S);ctx.scale(S*1.15,S*1.15);
+    if(d.forest){ctx.strokeStyle=rim(-82,0);ctx.lineWidth=4.4/(S*1.15);ctx.lineJoin='round';ctx.stroke(STUMP_BODY);ctx.fillStyle='#060A18';ctx.fill(STUMP_BODY);ctx.strokeStyle='rgba(205,225,255,.35)';ctx.lineWidth=1.4/(S*1.15);ctx.stroke(STUMP_CUT)}else{ctx.rotate(d.cs.some(c=>c.state==='idle')?Math.sin(d.t*7)*.02:0);bodyPaint(BAG,-114)}ctx.restore()}for(const c of d.cs)decoCrow(c,true)}
+  else decoCrow(d.c,false)}
+function drawGem(g){if(g.got)return;const x=g.x-G.cam,y=ground+g.y;if(x<-30||x>W+30)return;const s=(9+Math.sin(G.t*4+g.t)*1.5)*Math.max(.7,S);
+  const hg=ctx.createRadialGradient(x,y,0,x,y,s*3.2);hg.addColorStop(0,'rgba(200,225,255,.45)');hg.addColorStop(1,'rgba(200,225,255,0)');ctx.fillStyle=hg;ctx.fillRect(x-s*3.2,y-s*3.2,s*6.4,s*6.4);
+  ctx.fillStyle='#EAF2FF';ctx.beginPath();ctx.moveTo(x,y-s);ctx.quadraticCurveTo(x,y,x+s,y);ctx.quadraticCurveTo(x,y,x,y+s);ctx.quadraticCurveTo(x,y,x-s,y);ctx.quadraticCurveTo(x,y,x,y-s);ctx.fill()}
+// 森の足もとにたなびく霧（横方向は境目でなめらかに消える）
+function mist(){const par=.8,gap=150*S,lc=G.cam*par,rx=gap*1.6,ry=H*.09;
+  for(let i=Math.floor((lc-W)/gap);i*gap<lc+W*2;i++){const x=i*gap+rnd(i+900)*gap*.5-lc;if(!isForest(worldD(x,par)))continue;
+    ctx.save();ctx.translate(x,ground-ry*.35);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx);const a=.13+.06*Math.sin(G.t*.3+i);
+    g.addColorStop(0,`rgba(150,190,245,${a})`);g.addColorStop(1,'rgba(150,190,245,0)');ctx.fillStyle=g;ctx.fillRect(-rx,-rx,rx*2,rx*2);ctx.restore()}}
+// 森にだけ降る雪
+const SNOW=Array.from({length:130},(_,i)=>({x:rnd(i+2000),y:rnd(i+2100),v:.5+rnd(i+2200),r:.6+rnd(i+2300)*1.6,ph:rnd(i+2400)*7}));
+function snow(){for(const f of SNOW){const x=((f.x*W*1.3-G.cam*.15*f.v+Math.sin(G.t*.8+f.ph)*12)%(W*1.3)+W*1.3)%(W*1.3)-W*.15,y=((f.y*H+G.t*(26+30*f.v)*Math.max(.6,S))%H+H)%H;
+  if(!isForest(worldD(x,.6)))continue;ctx.globalAlpha=.35+.45*f.v;ctx.fillStyle='#EAF2FF';ctx.beginPath();ctx.arc(x,y,f.r*Math.max(.8,S*1.4),0,7);ctx.fill()}ctx.globalAlpha=1}
+// 画面の中で森になっている区間（x0〜x1）の一覧
+function forestSpans(par){const out=[],sx=d=>W*.3+(d-G.dist)*par*40*S,d0=worldD(-W,par),d1=worldD(W*2,par);
+  return out}
+
+// ===================== 森（v6）：画像素材の木・地形・動物 =====================
+const TREE_H=[677,480,633,485,385],FPAD=12;
+const FI={};let forestReady=false;
+{const names=[];let left=names.length;  // 森の素材は読み込まない
+  for(const n of names){const im=new Image();im.onload=()=>{FI[n]=im;if(--left===0){buildMasks();forestReady=true}};im.onerror=()=>{--left};im.src='img/'+n+'.png'}}
+// 当たり判定用のマスク（素材のシルエットを1/4に縮小）
+const MASK={};
+function maskOf(im,flip){const q=4,w=Math.ceil(im.width/q),h=Math.ceil(im.height/q),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0,w,h);const d=g.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=d[i*4+3]>110?1:0;return {m,w,h,q}}
+function buildMasks(){for(let i=0;i<5;i++)MASK['ff'+i]=maskOf(FI['ff'+i]);MASK.wolf=maskOf(FI.wolf,true);MASK.deer=maskOf(FI.deer,true)}
+function maskHit(mk,ox,oy,k,cx,cy,r){if(!mk)return false;for(const [ax,ay] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){
+    const u=((cx+ax*r*.78-ox)/k)/mk.q|0,v=((cy+ay*r*.78-oy)/k)/mk.q|0;if(u>=0&&v>=0&&u<mk.w&&v<mk.h&&mk.m[v*mk.w+u])return true}return false}
+// 地形：森の区間だけゆるやかな起伏（境目はなめらかに平らへ戻る）
+function tOff(wx){return 0;const d=G.dist+(wx-(G.cam+W*.3))/(40*S),k=Math.floor(d/ZONE);if(k%4!==2)return 0;const u=d-k*ZONE,wgt=ss(0,25,u)*ss(ZONE,ZONE-25,u);if(wgt<=0)return 0;
+  const q=wx/S;return wgt*(.55*Math.sin(q*.0045+1.3)+.3*Math.sin(q*.0107+.4)+.15*Math.sin(q*.023+2.1)+1)*.5*18*S}
+const groundAt=sx=>ground-tOff(sx+G.cam);
+const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+// 障害物の木の大きさと描画位置
+function treeBox(o){const im=FI['ff'+o.ti];if(!im)return null;const k=o.h/TREE_H[o.ti],dw=im.width*k,dh=im.height*k,base=ground-tOff(o.x+o.w/2)+3*S;return {im,k,x:o.x+o.w/2-dw/2,y:base-(dh-FPAD*k),dw,dh}}
+// 奥の森：同じ5種の木のシルエットを、霧に沈む低コントラストの濃紺で3層に重ねる
+function forestBG(kind,par,h0,h1,sp,seed,fogA){if(!forestReady)return;const slot=ground*sp*.25,lc=G.cam*par;
+  for(let i=Math.floor((lc-W*.5)/slot);i*slot<lc+W*1.6;i++){const x=i*slot+rnd(i+seed)*slot*.6-lc;if(!isForest(worldD(x,par)))continue;
+    const ti=Math.floor(rnd(i*7+seed)*5),h=ground*(h0+rnd(i*3+seed)*(h1-h0))*(isPC()?1:.78),im=FI[kind+ti],k=h/TREE_H[ti],dw=im.width*k,dh=im.height*k;
+    ctx.save();ctx.translate(x,ground+3*S);if(rnd(i*11+seed)<.5)ctx.scale(-1,1);ctx.drawImage(im,-dw/2,-(dh-FPAD*k),dw,dh);ctx.restore()}
+  if(fogA)for(const [a,b] of forestSpans(par)){const g=ctx.createLinearGradient(0,ground*.3,0,ground+10);g.addColorStop(0,'rgba(34,52,102,0)');g.addColorStop(1,`rgba(44,64,122,${fogA})`);ctx.fillStyle=g;ctx.fillRect(Math.max(-W,a),0,Math.min(W*2,b)-Math.max(-W,a),ground+10)}}
+// ホタル：ごく少数、ゆっくり明滅して漂う（取得アイテムの白い十字の星とは形も色も別）
+function fireflies(){const par=.6,slot=260*S,lc=G.cam*par;
+  for(let i=Math.floor((lc-W*.2)/slot);i*slot<lc+W*1.3;i++){if(rnd(i*5+77)>.5)continue;const x0=i*slot+rnd(i*3+71)*slot-lc;if(!isForest(worldD(x0,par)))continue;
+    const per=4+rnd(i+90)*3.5,ph=rnd(i+91)*7,dr=(8+rnd(i+92)*10)*S,b=.5+.5*Math.sin(G.t*Math.PI*2/per+ph),a=(.45+rnd(i+93)*.35)*(.12+.88*b*b),
+      x=x0+Math.sin(G.t*.35+ph)*dr,y=ground-(.06+rnd(i+94)*.3)*ground+Math.cos(G.t*.27+ph*1.3)*dr*.6,rr=(1.6+rnd(i+95)*.8)*Math.max(.8,S);
+    const g=ctx.createRadialGradient(x,y,0,x,y,rr*7);g.addColorStop(0,`rgba(255,214,150,${.22*a})`);g.addColorStop(1,'rgba(255,214,150,0)');ctx.fillStyle=g;ctx.fillRect(x-rr*7,y-rr*7,rr*14,rr*14);
+    ctx.fillStyle=`rgba(255,226,170,${a})`;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fill()}}
+// 手前の草木（当たり判定なし）：フラットなシルエットと控えめな月明かり
+function fGrass(x,h,seed){const y0=groundAt(x)+2;ctx.fillStyle='#070C1C';const hi=[];for(let i=0;i<9;i++){const dx=(i-4)*2.4*S+(rnd(seed+i)-.5)*2*S,bh=h*(.45+rnd(seed+i*3)*.6),l=(i-4)*.12+(rnd(seed+i*5)-.5)*.5,tx=x+dx+l*bh*.6,ty=y0-bh;
+    ctx.beginPath();ctx.moveTo(x+dx-1.8*S,y0);ctx.quadraticCurveTo(x+dx-.5*S,y0-bh*.55,tx,ty);ctx.quadraticCurveTo(x+dx+.8*S,y0-bh*.5,x+dx+1.8*S,y0);ctx.fill();if(rnd(seed+i*7)<.35)hi.push([x+dx,bh,tx,ty])}
+  ctx.strokeStyle='rgba(205,225,255,.5)';ctx.lineWidth=1;ctx.beginPath();for(const [bx,bh,tx,ty] of hi){ctx.moveTo(bx+(tx-bx)*.55,y0-bh*.6);ctx.quadraticCurveTo(bx+(tx-bx)*.8,y0-bh*.85,tx,ty)}ctx.stroke()}
+function fSprig(x,h,lean,seed){const y0=groundAt(x)+2,ex=x+lean*h,ey=y0-h;ctx.strokeStyle='#070C1C';ctx.lineWidth=Math.max(1.2,1.6*S);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y0);ctx.quadraticCurveTo(x,y0-h*.55,ex,ey);ctx.stroke();
+  const n=5+Math.floor(rnd(seed)*3);for(let i=0;i<n;i++){const u=.25+i/n*.8,px=x+(ex-x)*u*u,py=y0-h*u,s=(5.5+rnd(seed+i)*2.5)*S*(1.15-u*.4),sd=i%2?1:-1;
+    ctx.fillStyle='#070C1C';ctx.save();ctx.translate(px,py);ctx.rotate(sd*.9+lean*.6);ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(sd*s*.5,-s*.9,sd*s*1.8,-s*.6,sd*s*2.1,0);ctx.bezierCurveTo(sd*s*1.6,s*.5,sd*s*.5,s*.6,0,0);ctx.fill();
+    if(u>.5){ctx.strokeStyle='rgba(205,225,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sd*s*.3,-s*.4);ctx.bezierCurveTo(sd*s*.8,-s*.8,sd*s*1.7,-s*.6,sd*s*2.1,0);ctx.stroke()}ctx.restore()}}
+function fRock(x,w,h,seed){const y0=groundAt(x)+4*S,p=new Path2D();p.moveTo(x-w/2,y0);p.bezierCurveTo(x-w*.55,y0-h*.7,x-w*.25,y0-h*1.05,x+w*(.05+rnd(seed)*.1),y0-h);p.bezierCurveTo(x+w*.4,y0-h*.95,x+w*.56,y0-h*.45,x+w/2,y0);p.closePath();
+  ctx.fillStyle='#0C1530';ctx.fill(p);ctx.save();ctx.clip(p);ctx.fillStyle='#16224A';ctx.beginPath();ctx.ellipse(x-w*.12,y0-h*.78,w*.34,h*.3,-.2,0,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle='rgba(205,225,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-w*.42,y0-h*.55);ctx.bezierCurveTo(x-w*.3,y0-h*.95,x-w*.05,y0-h*1.0,x+w*.22,y0-h*.9);ctx.stroke()}
+function fBush(i,x,w,flip){const im=FI['fb'+i];if(!im)return;const k=w/im.width,hh=im.height*k,y0=groundAt(x)+hh*.3;ctx.save();ctx.translate(x,y0);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-w/2,-hh,w,hh);ctx.restore()}
+function drawFlora(f){const x=f.x-G.cam;if(x+(f.t==='rfence'||f.t==='cfence'||f.t==='guard'?f.w+600*S:300*S)<0||x>W+120)return;if(f.t==='grass')fGrass(x,f.h,f.s);else if(f.t==='sprig')fSprig(x,f.h,f.lean,f.s);else if(f.t==='rock')fRock(x,f.w,f.h,f.s);else if(f.t==='fb')fBush(f.i,x,f.w,f.flip);else if(f.t==='fence')fFenceImg(x,f.w);else if(f.t==='cfence')fChain(x,f.w);else if(f.t==='guard')fGuard(x,f.w);else if(f.t==='rwall')fResDecor('residential_wall',x,f.w);else if(f.t==='rfence')fResDecor('residential_fence',x,f.w)}
+
+// ===== 森の動物（鑑賞用のレアな障害物）=====
+// 素材を表示サイズに縮小 → 重みマップで首・頭・耳・しっぽ・胴だけをなめらかにゆがめる（パーツの継ぎ目が出ない）。脚の重みは0なので接地は固定
+const gs=(x,y,cx,cy,rx,ry)=>Math.exp(-(((x-cx)/rx)**2+((y-cy)/ry)**2));
+function track(seed,o){let a=seed|0;const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const ev=[];let t=o.first??(o.rest[0]+r()*(o.rest[1]-o.rest[0]));while(t<600){const d=o.dur[0]+r()*(o.dur[1]-o.dur[0]);ev.push([t,d,(o.amp[0]+r()*(o.amp[1]-o.amp[0]))*(o.sign&&r()<.5?-1:1)]);t+=d+o.rest[0]+r()*(o.rest[1]-o.rest[0])}
+  const shp=o.shape||'bump';return t=>{t%=600;let v=0;for(const [t0,d,a] of ev){if(t0>t)break;const u=(t-t0)/d;if(u>1)continue;
+    if(shp==='bump')v+=a*(1-Math.cos(u*Math.PI*2))/2;else if(shp==='hold'){v+=a*(u<.3?ss(0,.3,u):u>.7?1-ss(.7,1,u):1)}else v+=a*Math.sin(u*Math.PI*2*(o.osc||2))*Math.pow(1-u,1.4)*ss(0,.12,u)}return v}}
+const ANIMALS={
+  wolf:{w:623,h:601,foot:592,hRatio:2.75,
+    weights:(x,y)=>({neck:ss(-10,127,(x-468)*.29+(y-262)*-.957)*ss(-60,-20,(x-468)*.957+(y-262)*.29+120),head:ss(95,150,(x-468)*.29+(y-262)*-.957),breath:gs(x,y,400,300,170,90)*ss(405,360,y),tail:ss(20,210,Math.hypot(x-140,y-360))*ss(130,96,x)*ss(330,372,y),ear:gs(x,y,440,132,30,26)*ss(168,150,y)}),
+    piv:{neck:[468,262],head:[505,140],tail:[140,360],ear:[468,150]},breathV:[0,-2.4],breathC:[400,300],period:3.4,headLink:.6,
+    tracks:s=>({neck:track(s+1,{rest:[1.2,4],dur:[3,4.6],amp:[-3.4,-1.8],shape:'hold',first:.5}),head:track(s+4,{rest:[1.5,4.5],dur:[2.4,3.8],amp:[-3,-1.4],shape:'hold',first:.9}),tail:track(s+2,{rest:[2.5,7],dur:[1.4,2.4],amp:[2,3.5],shape:'sway',osc:2.2,sign:1}),ear:track(s+3,{rest:[2,6],dur:[.35,.6],amp:[4,7],sign:1})})},
+  deer:{w:646,h:804,foot:796,hRatio:3.9,
+    weights:(x,y)=>({neck:ss(-10,177,(x-445)*.282+(y-415)*-.959)*ss(-70,-25,(x-445)*.959+(y-415)*.282+90),head:ss(150,205,(x-445)*.282+(y-415)*-.959),breath:gs(x,y,280,470,220,70)*ss(548,512,y),tail:gs(x,y,38,505,26,26),ear:gs(x,y,430,200,32,24)*ss(244,226,y)*ss(486,470,x)}),
+    piv:{neck:[445,415],head:[495,245],tail:[55,470],ear:[468,228]},breathV:[0,-1.7],breathC:[280,470],period:4.2,headLink:-.55,
+    tracks:s=>({neck:track(s+11,{rest:[1.6,5],dur:[3,4.8],amp:[1.6,2.8],sign:1,first:.8}),head:track(s+14,{rest:[2,5.5],dur:[2.2,3.6],amp:[.8,1.6],sign:1,first:2.2}),tail:track(s+12,{rest:[6,14],dur:[.4,.6],amp:[6,9],sign:1}),ear:track(s+13,{rest:[1.8,5.5],dur:[.3,.55],amp:[5,9],sign:1})})}};
+function animalSize(name){const A=ANIMALS[name],h=165*CK*S*A.hRatio;return {h,w:h*A.w/A.h}}
+function prepAnimal(A,name){const im=FI[name];if(!im)return false;const R=Math.min(1.5,devicePixelRatio||1),key=S+'|'+CK+'|'+R;if(A.key===key)return true;
+  const k=165*CK*S*A.hRatio/A.h*R,M=Math.ceil(10*R),w=Math.ceil(A.w*k)+M*2,h=Math.ceil(A.h*k)+M*2,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,M,M,A.w*k,A.h*k);
+  const src=g.getImageData(0,0,w,h).data,pm=new Float32Array(w*h*4);
+  for(let i=0;i<w*h;i++){const a=src[i*4+3]/255,r0=src[i*4],g0=src[i*4+1],b0=src[i*4+2],L=(r0+g0+b0)/3,kk=Math.max(0,Math.min(1,(L-70)/70));
+    // 暗い面だけ手前の木と同じ濃紺に（輪郭線・奥の脚の明暗・光る目はそのまま）
+    const r1=r0*.38,g1=g0*.46+1,b1=b0*.64+4;pm[i*4]=(r1+(r0-r1)*kk)*a;pm[i*4+1]=(g1+(g0-g1)*kk)*a;pm[i*4+2]=(b1+(b0-b1)*kk)*a;pm[i*4+3]=a}
+  const keys=['neck','head','breath','tail','ear'],W8={};for(const kk of keys)W8[kk]=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const o=A.weights((x-M)/k,(y-M)/k);for(const kk of keys)W8[kk][y*w+x]=o[kk]}
+  Object.assign(A,{key,R,k,M,cw:w,ch:h,pm,W8,out:g.createImageData(w,h),c,g});if(!A.tr)A.tr=A.tracks(name==='wolf'?100:200);return true}
+function animalFrame(A,t){const {k,M,cw:w,ch:h,pm,W8,out}=A,d=out.data,nk=A.tr.neck(t),micro=.35*Math.sin(t*.9+1.3)+.2*Math.sin(t*1.7),K=3;
+  // 首は付け根から全体がしなり、頭はさらに頭のつけ根で動く（鹿は首を動かしても頭を水平に保とうとする）。角度は控えめな値の3倍
+  const ANG={neck:(nk+micro)*K,head:(A.tr.head(t)+A.headLink*nk)*K,tail:A.tr.tail(t)*K,ear:A.tr.ear(t)*K},rot={};
+  for(const kk of ['neck','head','tail','ear']){const ang=ANG[kk]*Math.PI/180;rot[kk]=[Math.cos(ang),Math.sin(ang),A.piv[kk][0]*k+M,A.piv[kk][1]*k+M]}
+  const ph=t*Math.PI*2/A.period+.6*Math.sin(t*.21),br=(1-Math.cos(ph))/2,bvy=A.breathV[1]*k*br,bcx=A.breathC[0]*k+M;
+  const Wn=W8.neck,Wh=W8.head,Wb=W8.breath,Wt=W8.tail,We=W8.ear,[nc,ns,nx,ny]=rot.neck,[hc,hs,hx,hy]=rot.head,[tc,tsn,tx,ty]=rot.tail,[ec,es,ex,ey]=rot.ear;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let dx=0,dy=0,v;
+    if((v=Wn[i])>.001){const px=x-nx,py=y-ny;dx+=v*(nc*px-ns*py-px);dy+=v*(ns*px+nc*py-py)}
+    if((v=Wh[i])>.001){const px=x-hx,py=y-hy;dx+=v*(hc*px-hs*py-px);dy+=v*(hs*px+hc*py-py)}
+    if((v=Wt[i])>.001){const px=x-tx,py=y-ty;dx+=v*(tc*px-tsn*py-px);dy+=v*(tsn*px+tc*py-py)}
+    if((v=We[i])>.001){const px=x-ex,py=y-ey;dx+=v*(ec*px-es*py-px);dy+=v*(es*px+ec*py-py)}
+    if((v=Wb[i])>.001){dy+=v*bvy;dx+=v*br*.5*k*(x-bcx)/(w*.3)}
+    let sx=x-dx,sy=y-dy;if(sx<0)sx=0;if(sy<0)sy=0;if(sx>w-1.001)sx=w-1.001;if(sy>h-1.001)sy=h-1.001;
+    const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,j=(y0*w+x0)*4,j2=j+w*4,o=i*4,a00=(1-fx)*(1-fy),a10=fx*(1-fy),a01=(1-fx)*fy,a11=fx*fy;
+    const al=pm[j+3]*a00+pm[j+7]*a10+pm[j2+3]*a01+pm[j2+7]*a11;if(al<.002){d[o+3]=0;continue}
+    d[o]=(pm[j]*a00+pm[j+4]*a10+pm[j2]*a01+pm[j2+4]*a11)/al;d[o+1]=(pm[j+1]*a00+pm[j+5]*a10+pm[j2+1]*a01+pm[j2+5]*a11)/al;d[o+2]=(pm[j+2]*a00+pm[j+6]*a10+pm[j2+2]*a01+pm[j2+6]*a11)/al;d[o+3]=al*255}
+  A.g.putImageData(out,0,0);return A.c}
+// 動物の描画位置（左右反転＝左向き）。足もとは地形に合わせる
+function animalBox(o){const A=ANIMALS[o.a],sz=animalSize(o.a),cx=o.x+o.w/2,gy=Math.max(ground-tOff(cx-sz.w*.3),ground-tOff(cx+sz.w*.3),ground-tOff(cx))+2*S,M=10,k=sz.h/A.h;
+  return {cx,gy,k,x:cx-(A.w/2+M/k*0)*k,y:gy-A.foot*k}}
+function drawAnimal(o){const x=o.x-G.cam;if(x>W+80||x+o.w<-80)return;const A=ANIMALS[o.a];if(!prepAnimal(A,o.a))return;const c=animalFrame(A,G.t+o.seed),R=A.R,dw=c.width/R,dh=c.height/R,b=animalBox(o),footY=(A.foot*A.k+A.M)/R;
+  ctx.fillStyle='rgba(4,6,14,.5)';ctx.beginPath();ctx.ellipse(b.cx-G.cam,b.gy+2,dw*.4,Math.max(3,7*S),0,0,7);ctx.fill();
+  ctx.save();ctx.translate(b.cx-G.cam,0);ctx.scale(-1,1);ctx.drawImage(c,-dw/2,b.gy-footY,dw,dh);ctx.restore()}
+function animalHit(o,cx,cy,r){const A=ANIMALS[o.a],b=animalBox(o);return maskHit(MASK[o.a],b.cx-A.w*b.k/2,b.y,b.k,cx,cy,r)}
+
+// ===================== 工場地帯：街と同じフラットな影絵 =====================
+// 奥の工場群（のこぎり屋根・煙突・窓の灯る建物・タンク）。色と窓は街の背景と同じ
+function facBlock(x,w,h,col,winA,seed){const R=i=>rnd(seed*1.7+i*3.1),t=Math.floor(R(1)*4),ww=Math.max(3,8*S),wh=Math.max(4,10*S),win=(x0,y0,bw,bh,p)=>{ctx.fillStyle=`rgba(255,243,214,${winA})`;
+    for(let c=0;c<Math.floor((bw-10*S)/(26*S));c++)for(let r=0;14*S+r*34*S+wh<bh-8*S;r++)if(R(50+c*7+r*13)<p)ctx.fillRect(x0+10*S+c*26*S,y0+14*S+r*34*S,ww,wh)};
+  ctx.fillStyle=col;
+  if(t===0){const hh=h*.48,n=3+Math.floor(R(2)*2),tw=w/n,th=Math.min(tw*.45,hh*.4);ctx.fillRect(x,ground-hh,w,hh);ctx.beginPath();for(let k=0;k<n;k++){const xi=x+k*tw;ctx.moveTo(xi,ground-hh+1);ctx.lineTo(xi,ground-hh-th);ctx.lineTo(xi+tw,ground-hh+1)}ctx.fill();win(x,ground-hh,w,hh,.12)}
+  else if(t===1){const hh=h*.38;ctx.fillRect(x,ground-hh,w,hh);const cw=Math.max(8,w*.11),cx=x+w*(.55+R(3)*.25),chH=h*(1+R(4)*.3);ctx.fillRect(cx,ground-chH,cw,chH);ctx.fillRect(cx-2*S,ground-chH,cw+4*S,4*S);win(x,ground-hh,w*.5,hh,.12)}
+  else if(t===2){const hh=h*.72;ctx.fillRect(x,ground-hh,w*.7,hh);ctx.fillRect(x+w*.7,ground-hh*.45,w*.3,hh*.45);ctx.strokeStyle=col;ctx.lineWidth=Math.max(3,6*S);ctx.beginPath();ctx.moveTo(x+w*.68,ground-hh*.8);ctx.lineTo(x+w*.85,ground-hh*.8);ctx.quadraticCurveTo(x+w*.93,ground-hh*.8,x+w*.93,ground-hh*.6);ctx.lineTo(x+w*.93,ground-hh*.45);ctx.stroke();win(x,ground-hh,w*.7,hh,.1)}
+  else{const tw=w*.55,hh=h*.42;ctx.beginPath();ctx.roundRect(x,ground-hh,tw,hh+2,[tw*.12,tw*.12,0,0]);ctx.fill();ctx.fillRect(x+tw+6*S,ground-hh*.6,w-tw-6*S,hh*.6);win(x+tw+6*S,ground-hh*.6,w-tw-6*S,hh*.6,.12)}}
+// 煙突の煙：ゆっくり立ちのぼって消える
+function smoke(x,y,seed){for(let k=0;k<6;k++){const p=(G.t*.16+k/6+seed)%1,px=x-p*112*S+Math.sin(p*5+seed*9)*10*S,py=y-p*176*S,r=2*(5+p*18)*S;ctx.fillStyle=`rgba(120,140,190,${.24*(1-p)*Math.min(1,p*6)})`;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill()}}
+// 上のふちだけ月明かりの線（ビルと同じ）
+function rimRect(x,y,w,h){ctx.strokeStyle=rim(y,ground);ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x,ground);ctx.lineTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,ground);ctx.stroke()}
+function drawChimney(o,x){const top=ground-o.h,w=o.w,tp=w*.12;ctx.fillStyle='#060A18';ctx.beginPath();ctx.moveTo(x,ground);ctx.lineTo(x+tp,top);ctx.lineTo(x+w-tp,top);ctx.lineTo(x+w,ground);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=rim(top,ground);ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x,ground);ctx.lineTo(x+tp,top);ctx.lineTo(x+w-tp,top);ctx.lineTo(x+w,ground);ctx.stroke();
+  ctx.fillStyle='#060A18';ctx.fillRect(x+tp-3*S,top-6*S,w-tp*2+6*S,6*S);ctx.strokeStyle='rgba(205,225,255,.6)';ctx.lineWidth=2;ctx.strokeRect(x+tp-3*S,top-6*S,w-tp*2+6*S,6*S);
+  if(o.smoke)smoke(x+w/2,top-8*S,o.seed)}
+// 細い鉄骨の塔（赤い灯つき）
+function lattice(cx,top,bot,wTop,wBot,col,lw,rungs){const L=y=>cx-(wTop+(wBot-wTop)*(y-top)/(bot-top))/2,Rr=y=>cx+(wTop+(wBot-wTop)*(y-top)/(bot-top))/2;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();
+  ctx.moveTo(L(top),top);ctx.lineTo(L(bot),bot);ctx.moveTo(Rr(top),top);ctx.lineTo(Rr(bot),bot);const n=rungs;for(let k=0;k<n;k++){const y0=top+(bot-top)*k/n,y1=top+(bot-top)*(k+1)/n;ctx.moveTo(L(y0),y0);ctx.lineTo(Rr(y1),y1);ctx.moveTo(Rr(y0),y0);ctx.lineTo(L(y1),y1);ctx.moveTo(L(y1),y1);ctx.lineTo(Rr(y1),y1)}ctx.stroke()}
+function drawLTower(o,x){const top=ground-o.h,cx=x+o.w/2;ctx.fillStyle='#060A18';ctx.fillRect(cx-o.w*.36,top,o.w*.72,o.h);lattice(cx,top,ground,o.w*.72,o.w*.72,'rgba(205,225,255,.85)',Math.max(1.5,2*S),Math.max(4,Math.round(o.h/(34*S))));
+  ctx.fillStyle='#060A18';ctx.fillRect(cx-o.w*.45,top-6*S,o.w*.9,6*S);ctx.strokeStyle='rgba(205,225,255,.7)';ctx.lineWidth=2;ctx.strokeRect(cx-o.w*.45,top-6*S,o.w*.9,6*S);beacon(cx,top-12*S)}
+// 窓のあるタンク棟（屋上に手すり）
+function drawTank(o,x){const top=ground-o.h;ctx.fillStyle='#060A18';ctx.fillRect(x,top,o.w,o.h);rimRect(x,top,o.w,o.h);
+  ctx.fillStyle='rgba(255,243,214,.55)';const cols=Math.max(1,Math.floor((o.w-30*S)/(30*S)));for(let r=0;30*S+r*40*S<o.h-30*S;r++)for(let c=0;c<cols;c++)if(rnd(Math.floor(o.x)+r*7+c*31)<.4)ctx.fillRect(x+o.w*.5-(cols*30*S)/2+c*30*S+10*S,top+26*S+r*40*S,Math.max(4,9*S),Math.max(6,13*S));
+  ctx.strokeStyle='rgba(205,225,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+o.w*.08,top-12*S);ctx.lineTo(x+o.w*.92,top-12*S);for(let k=0;k<=6;k++){const px=x+o.w*(.08+.84*k/6);ctx.moveTo(px,top);ctx.lineTo(px,top-12*S)}ctx.stroke()}
+// 送電鉄塔と送電線（工場地帯の電線）
+function drawPylonWire(o,x){ctx.strokeStyle='rgba(205,230,255,.9)';ctx.lineWidth=1.8;
+  for(const off of [0,26*S]){ctx.beginPath();for(let i=0;i<=24;i++){const u=i/24,wx=x+u*o.w,wy=o.py+off+Math.sin(u*Math.PI)*o.sag;i?ctx.lineTo(wx,wy):ctx.moveTo(wx,wy)}ctx.stroke()}
+  for(const px of [x,x+o.w]){const top=o.py-40*S;ctx.fillStyle='rgba(6,10,24,.85)';ctx.beginPath();ctx.moveTo(px-7*S,top);ctx.lineTo(px+7*S,top);ctx.lineTo(px+40*S,ground);ctx.lineTo(px-40*S,ground);ctx.closePath();ctx.fill();
+    lattice(px,top,ground,14*S,80*S,'rgba(205,225,255,.85)',Math.max(1.5,2*S),Math.max(5,Math.round((ground-top)/(42*S))));
+    ctx.strokeStyle='rgba(205,225,255,.9)';ctx.lineWidth=2;ctx.beginPath();for(const [yy,aw] of [[o.py,44],[o.py+26*S,52]]){ctx.moveTo(px-aw*S,yy);ctx.lineTo(px+aw*S,yy);ctx.moveTo(px-aw*S,yy);ctx.lineTo(px,yy-10*S);ctx.lineTo(px+aw*S,yy)}ctx.stroke();beacon(px,top-6*S)}}
+// 地面のフェンス（当たり判定なし）
+function fFence(x,w){const h=44*S,y0=ground,y1=ground-h;ctx.strokeStyle='rgba(205,225,255,.28)';ctx.lineWidth=1;ctx.beginPath();for(let k=-h;k<w;k+=9*S){ctx.moveTo(x+Math.max(0,k),y0-Math.max(0,-k));ctx.lineTo(x+Math.min(w,k+h),y0-Math.min(h,w-k));ctx.moveTo(x+Math.max(0,k),y1+Math.max(0,-k));ctx.lineTo(x+Math.min(w,k+h),y1+Math.min(h,w-k))}ctx.stroke();
+  ctx.strokeStyle='rgba(205,225,255,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x+w,y1);for(let k=0;k<=Math.round(w/(70*S));k++){const px=x+k*w/Math.round(w/(70*S));ctx.moveTo(px,y0);ctx.lineTo(px,y1-3*S)}ctx.stroke()}
+
+// ===================== 工場地帯：いただいた建物素材を使う =====================
+// 素材ごとの実体の範囲（光のにじみと余白を除いた部分）[x0,y0,x1,y1]
+const IND={factory_sawtooth:[20,21,1079,493],factory_sloped_roof:[21,22,1078,335],factory_flat_roof:[24,24,843,447],smokestack:[11,11,131,889],storage_tank:[24,24,618,576],
+  storage_tower:[5,5,240,895],pipe_factory:[16,17,370,884],transmission_pylon:[15,15,285,885],lattice_warning_tower:[14,14,184,886],chainlink_fence:[16,16,1084,251]};
+const IND_SMOKE={smokestack:[71,11],pipe_factory:[80,17]};            // 煙の出る口
+const PYL={cx:150,base:885,arms:[[135,50,250],[236,15,284]]};          // 鉄塔の腕木（y, 左端x, 右端x）
+const II={};let indReady=false;
+{const names=Object.keys(IND),bgn=['factory_sawtooth','factory_sloped_roof','factory_flat_roof','smokestack','storage_tank','storage_tower','pipe_factory'],all=[...names,...bgn.map(n=>'bgfar_'+n),...bgn.map(n=>'bgnear_'+n)];let left=all.length;
+  for(const n of all){const im=new Image();im.onload=()=>{II[n]=im;if(--left===0){for(const k of names)MASK['ind_'+k]=maskOf(II[k]);indReady=true}};im.onerror=()=>--left;im.src='img/ind/'+n+'.png'}}
+// 実体の高さhで置いたときの描画位置
+function indBox(name,x,h,base){const b=IND[name],k=h/(b[3]-b[1]),im=II[name];return {im,k,x:x-b[0]*k,y:base-b[3]*k,dw:im?im.width*k:0,dh:im?im.height*k:0,sw:(b[2]-b[0])*k}}
+const indW=(name,h)=>{const b=IND[name];return (b[2]-b[0])*h/(b[3]-b[1])};
+function drawInd(o,x){if(!indReady)return;const b=indBox(o.a,x,o.h,ground);silDraw(o.a,(c,dx,dy)=>ctx.drawImage(c,b.x+dx,b.y+dy,b.dw,b.dh));if(o.a==='lattice_warning_tower')beacon(b.x+98*b.k,b.y+52*b.k-Math.max(3,5*S)); /* やぐらの赤い灯はビルの灯と同じ大きさ・点滅（素材の丸い灯は消してある） */const sm=IND_SMOKE[o.a];if(sm&&o.smoke)smoke(b.x+sm[0]*b.k,b.y+sm[1]*b.k,o.seed)}
+function indHit(o,cx,cy,r){const b=indBox(o.a,o.x,o.h,ground);if(o.k==='prop'&&o.a==='streetlight')cx=2*propMid(o.a,b)-cx;return maskHit(MASK['ind_'+o.a],b.x,b.y,b.k,cx,cy,r)}
+// 奥の工場群：同じ素材を濃紺に沈めたシルエットで
+function indBG(x,w,h,tag,seed){if(!indReady)return;const kinds=['factory_sawtooth','factory_sloped_roof','factory_flat_roof','factory_sawtooth','storage_tank','smokestack','storage_tower','pipe_factory'],n=kinds[Math.floor(rnd(seed*1.3)*kinds.length)],
+    tall=['smokestack','storage_tower','pipe_factory'].includes(n),hh=tall?h*(.7+rnd(seed+2)*.25):h*(.28+rnd(seed+3)*.12),im=II['bg'+tag+'_'+n],b=IND[n],k=hh/(b[3]-b[1]);
+  ctx.drawImage(im,x-b[0]*k,ground-b[3]*k,im.width*k,im.height*k)}
+// 送電鉄塔（素材）と送電線（ゲーム内で長さとたるみを調整）
+function pylonK(o){return (ground-o.py)/(PYL.base-PYL.arms[0][0])}
+function drawPylons(o,x){if(!indReady)return;const k=pylonK(o),im=II.transmission_pylon;
+  ctx.strokeStyle='rgba(205,230,255,.85)';ctx.lineWidth=1.6;
+  for(const [ay,l,r] of PYL.arms){const y=o.py+(ay-PYL.arms[0][0])*k,x1=x+(r-PYL.cx)*k,x2=x+o.w+(l-PYL.cx)*k;ctx.beginPath();for(let i=0;i<=24;i++){const u=i/24;const wx=x1+(x2-x1)*u,wy=y+Math.sin(u*Math.PI)*o.sag;i?ctx.lineTo(wx,wy):ctx.moveTo(wx,wy)}ctx.stroke()}
+  for(const px of [x,x+o.w])ctx.drawImage(im,px-PYL.cx*k,ground-PYL.base*k,im.width*k,im.height*k)}
+function pylonHit(o,cx,cy,r){const k=pylonK(o);for(const px of [o.x,o.x+o.w])if(maskHit(MASK.ind_transmission_pylon,px-PYL.cx*k,ground-PYL.base*k,k,cx,cy,r))return true;
+  if(cx>o.x&&cx<o.x+o.w){const u=(cx-o.x)/o.w;for(const [ay] of PYL.arms){const wy=o.py+(ay-PYL.arms[0][0])*k+Math.sin(u*Math.PI)*o.sag;if(Math.abs(cy-wy)<r*.75)return true}}return false}
+// 金網フェンス（繁華街用）：住宅フェンスと同じ高さで、長さに合わせて並べる
+// 金網フェンス：金網が夜に沈まないよう、金網の線だけ住宅フェンスと同じ青灰色にした版を使う
+let CHAINL=null;function chainLight(){if(CHAINL)return CHAINL;const im=II.chainlink_fence,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;
+  const W_=c.width;for(let i=0;i<a.length;i+=4)if(a[i+3]){const px=(i/4)%W_,py=(i/4)/W_|0,post=(px>=17&&px<=44)||(px>=543&&px<=571)||(px>=1055&&px<=1083);if(post||py<56||py>237)continue; /* 柱と上下の横棒はそのまま、金網の線だけ住宅フェンスのふちと同じ色に */a[i]=104;a[i+1]=120;a[i+2]=154;a[i+3]=a[i+3]*.85}g.putImageData(d,0,0);return CHAINL=c}
+// ガードレール：左端＋（柱1本ぶんの区間）をくり返し＋右端。決めた長さに収まる数だけ並べる
+function guardHit(o,cx,cy,r){const k=70*S/175,U=478*k,m=Math.round((o.w-144*k)/U),y=ground-181*k+1;if(cx+r<o.x||cx-r>o.x+o.w||cy+r<y+6*k)return false;
+  if(cy-r<y+72*k)return true; // 横のレール
+  for(let i=0;i<=m;i++){const px=o.x+33*k+i*U+(i<m?27:28)*k;if(cx+r>px&&cx-r<px+24*k)return true} // 柱
+  return false}
+function fGuard(x,w){const im=II.guardrail;if(!im)return;const h=70*S,k=h/(181-6),U=478*k,m=Math.max(0,Math.floor((w-(33+111)*k)/U+1e-6)),y=ground-181*k+1,ih=im.height*k;
+  const draw=(c,dx,dy)=>{ctx.drawImage(c,0,0,33,im.height,x+dx,y+dy,33*k+.5,ih);for(let i=0;i<m;i++)ctx.drawImage(c,33,0,478,im.height,x+33*k+i*U+dx,y+dy,U+.5,ih);ctx.drawImage(c,989,0,111,im.height,x+33*k+m*U+dx,y+dy,111*k,ih)};
+  const sc=silOf('guardrail');if(sc)for(const [ax,ay] of OFF8)draw(sc.out,ax*1.5,ay*1.5);draw(im,0,0)} // 夜に沈まないよう、ビルと同じ明るい縁どりをつける
+function fChain(x,w){if(!indReady)return;const im=chainLight(),h=120*S,k=h/(251-16),pw=(545-19)*k,m=Math.max(1,Math.floor((w-27*k)/pw)),y=ground-251*k+1,ih=im.height*k; // 柱＋金網1枚ずつ並べ、最後に柱で閉じる
+  for(let i=0;i<m;i++)ctx.drawImage(im,19,0,545-19,im.height,x+i*pw,y,pw+.5,ih);ctx.drawImage(im,1057,0,1084-1057,im.height,x+m*pw,y,(1084-1057)*k,ih)}
+function fFenceImg(x,w){if(!indReady)return fFence(x,w);const im=II.chainlink_fence,b=IND.chainlink_fence,h=46*S,k=h/(b[3]-b[1]);ctx.drawImage(im,x-b[0]*k,ground-b[3]*k+1,im.width*k,im.height*k)}
+
+// ===================== 住宅街：いただいた家・電柱・街灯の素材を使う =====================
+Object.assign(IND,{house_single_double_window:[24,24,1046,575],house_single_center_window:[24,24,851,573],house_two_story_eave:[22,22,725,878],house_three_story:[13,14,338,887],
+  house_two_story_balcony:[23,23,782,877],utility_pole:[15,15,159,885],streetlight:[16,17,195,884],residential_wall:[16,15,1085,196],residential_fence:[22,22,1077,303],garden_tree:[23,23,803,877]});
+const POLE={cx:86,base:885,arms:[[62,15,158],[118,15,158]]};                // 電柱の腕木（y, 左端x, 右端x）
+let resReady=false;
+{const names=['streetlight','residential_fence','utility_pole'],all=names;let left=all.length; // 住宅街の素材のうち、繁華街で使うものだけ
+  for(const n of all){const im=new Image();im.onload=()=>{II[n]=im;if(--left===0){for(const k of names)MASK['ind_'+k]=maskOf(II[k]);resReady=true}};im.onerror=()=>--left;im.src='img/res/'+n+'.png'}}
+// 奥の家並み：同じ素材を濃紺に沈めたシルエットで
+function resBG(x,w,h,tag,seed){if(!resReady)return;const kinds=['house_single_double_window','house_single_center_window','house_two_story_eave','house_two_story_balcony','house_three_story','garden_tree','house_two_story_eave'],
+    n=kinds[Math.floor(rnd(seed*1.7)*kinds.length)],b=IND[n],sc={house_single_double_window:.3,house_single_center_window:.28,house_two_story_eave:.46,house_two_story_balcony:.46,house_three_story:.68,garden_tree:.36}[n],
+    hh=h*sc*(.9+rnd(seed+4)*.3),im=II['bg'+tag+'_'+n],k=hh/(b[3]-b[1]);ctx.drawImage(im,x-b[0]*k,ground-b[3]*k,im.width*k,im.height*k)}
+// 街灯（住宅街の奥のあかり）
+function resLamp(lx){if(!resReady)return;const im=II.streetlight,b=IND.streetlight,h=H*.27,k=h/(b[3]-b[1]),x0=lx-b[0]*k-(b[2]-b[0])*k*.15,hx=x0+165*k,hy=ground-b[3]*k+62*k;
+  const gr=Math.max(160,h*.75),g=ctx.createRadialGradient(hx,hy,3,hx,hy,gr);g.addColorStop(0,'rgba(255,226,170,.28)');g.addColorStop(.4,'rgba(200,190,170,.1)');g.addColorStop(1,'rgba(150,160,190,0)');ctx.fillStyle=g;ctx.fillRect(hx-gr,hy-gr,gr*2,gr*2);
+  const cg=ctx.createLinearGradient(0,hy,0,ground);cg.addColorStop(0,'rgba(255,230,180,.09)');cg.addColorStop(1,'rgba(255,230,180,.02)');ctx.fillStyle=cg;ctx.beginPath();ctx.moveTo(hx-5,hy);ctx.lineTo(hx+5,hy);ctx.lineTo(hx+h*.38,ground);ctx.lineTo(hx-h*.38,ground);ctx.closePath();ctx.fill();
+  ctx.drawImage(im,x0,ground-b[3]*k,im.width*k,im.height*k)}
+// 電柱（素材）と電線（電柱間の距離に合わせて張る）
+function poleK(o){return (ground-o.py)/(POLE.base-POLE.arms[0][0])}
+function drawPoles(o,x){if(!resReady)return;const k=poleK(o),im=II.utility_pole;ctx.strokeStyle='rgba(205,230,255,.85)';ctx.lineWidth=1.6;
+  for(const [ay,l,r] of POLE.arms)for(const side of [l,r]){const y=o.py+(ay-POLE.arms[0][0])*k,x1=x+(side-POLE.cx)*k,x2=x+o.w+(side-POLE.cx)*k;ctx.beginPath();for(let i=0;i<=24;i++){const u=i/24,wx=x1+(x2-x1)*u,wy=y+Math.sin(u*Math.PI)*o.sag;i?ctx.lineTo(wx,wy):ctx.moveTo(wx,wy)}ctx.stroke()}
+  for(const px of [x,x+o.w])rimDraw('utility_pole',px-POLE.cx*k,ground-POLE.base*k,im.width*k,im.height*k)}
+function poleHit(o,cx,cy,r){const k=poleK(o);for(const px of [o.x,o.x+o.w])if(maskHit(MASK.ind_utility_pole,px-POLE.cx*k,ground-POLE.base*k,k,cx,cy,r))return true;
+  if(cx>o.x&&cx<o.x+o.w){const u=(cx-o.x)/o.w;for(const [ay] of POLE.arms){const wy=o.py+(ay-POLE.arms[0][0])*k+Math.sin(u*Math.PI)*o.sag;if(Math.abs(cy-wy)<r*.75)return true}}return false}
+// 塀・フェンス（当たり判定なし）
+function fResDecor(name,x,w){if(!resReady)return;const im=II[name],b=IND[name],h=(name==='residential_wall'?24:120)*S,k=h/(b[3]-b[1]),sw=(b[2]-b[0])*k,n=Math.ceil(w/sw);
+  ctx.save();ctx.beginPath();ctx.rect(x-4*S,0,w+8*S,ground+2);ctx.clip();for(let i=0;i<n;i++)ctx.drawImage(im,x+i*sw-b[0]*k,ground-b[3]*k+1,im.width*k,im.height*k);ctx.restore()}
+
+// ===================== 繁華街：ビルのバリエーション＋信号機・屋上看板・歩道橋（素材）＋住宅街から移した電柱・街灯・塀・フェンス・街路樹 =====================
+Object.assign(IND,{street_sign:[6,6,141,894],guardrail:[5,6,1095,181],traffic_signal:[249,205,657,1654],rooftop_sign:[295,276,1240,799],pedestrian_bridge:[91,149,2081,624]});
+let dtReady=false;
+{const names=['traffic_signal','rooftop_sign','pedestrian_bridge','street_sign','guardrail'];let left=names.length;
+  for(const n of names){const im=new Image();im.onload=()=>{II[n]=im;if(--left===0){for(const k of names)MASK['ind_'+k]=maskOf(II[k]);dtReady=true}};im.onerror=()=>--left;im.src='img/dt/'+n+'.png'}}
+const FLR=()=>38*S;
+// 細い素材（信号機・街路樹・電柱）は夜空に沈みやすいので、ビルと同じ青白い縁どりを薄くつける
+const RIMC={};function rimOf(n){if(RIMC[n])return RIMC[n];const im=II[n];if(!im)return null;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='rgb(205,225,255)';g.fillRect(0,0,c.width,c.height);return RIMC[n]=c}
+// 信号機の赤い光：ビルの屋上灯・電柱の灯と同じ光り方（点滅はせず、点きっぱなし）
+function sigGlow(x,y){const lr=Math.max(3,5*S),R=lr*6,g=ctx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba(255,90,80,.6)');g.addColorStop(1,'rgba(255,90,80,0)');ctx.fillStyle=g;ctx.fillRect(x-R,y-R,R*2,R*2);
+  ctx.fillStyle='#FF6A5C';ctx.beginPath();ctx.arc(x,y,lr,0,7);ctx.fill()}
+function propMid(n,b){const B=IND[n];return b.x+(B[0]+B[2])/2*b.k}
+function lampGlow(b,m){const hx=2*m-(b.x+165*b.k),hy=b.y+62*b.k,gr=Math.max(70*S,b.dh*.45),g=ctx.createRadialGradient(hx,hy,2,hx,hy,gr);g.addColorStop(0,'rgba(255,226,170,.32)');g.addColorStop(.4,'rgba(200,190,170,.1)');g.addColorStop(1,'rgba(150,160,190,0)');ctx.fillStyle=g;ctx.fillRect(hx-gr,hy-gr,gr*2,gr*2)}
+// ビル以外の障害物も、ビルと同じ色（#060A18）・同じ太さの輪郭にそろえる。
+// 窓・看板の文字・信号の赤など、明るく暖かい色の部分だけは元の絵を残す
+const SILC={};function silOf(n){if(SILC[n])return SILC[n];const im=II[n];if(!im)return null;const b=IND[n]||[0,0,im.width,im.height],w=im.width,h=im.height;
+  const src=document.createElement('canvas');src.width=w;src.height=h;const sg=src.getContext('2d');sg.drawImage(im,0,0);const d=sg.getImageData(0,0,w,h),a=d.data;
+  const oc=document.createElement('canvas');oc.width=w;oc.height=h;const og=oc.getContext('2d'),od=og.createImageData(w,h),o=od.data,top=b[1],span=Math.max(1,(b[3]-b[1])*.35);
+  for(let y=0;y<h;y++){const ra=Math.max(0,Math.min(1,1-(y-top)/span))*.9;for(let x=0;x<w;x++){const i=(y*w+x)*4,al=a[i+3];if(!al)continue;
+    o[i]=205;o[i+1]=225;o[i+2]=255;o[i+3]=al*ra;
+    const R_=a[i],B_=a[i+2];if(!(R_>120&&R_-B_>30)){a[i]=6;a[i+1]=10;a[i+2]=24}}}
+  sg.putImageData(d,0,0);og.putImageData(od,0,0);return SILC[n]={fill:src,out:oc}}
+const OFF8=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]];
+function silDraw(n,fn){const c=silOf(n);if(!c){if(II[n])fn(II[n],0,0);return}const d=1.5;for(const [ax,ay] of OFF8)fn(c.out,ax*d,ay*d);fn(c.fill,0,0)}
+function rimDraw(n,x,y,w,h){const c=rimOf(n),d=Math.max(1,1.6*S);if(c){ctx.save();ctx.globalAlpha=.45;ctx.drawImage(c,x-d,y-d,w,h);ctx.drawImage(c,x+d,y-d,w,h);ctx.restore()}ctx.drawImage(II[n],x,y,w,h)} // ビル1階ぶんの高さ。街の小物はこれを基準に大きさを決める
+// 直前と同じものを選ばない重みつき抽選
+function pickNot(list,last){const c=list.filter(e=>e[0]!==last),t=c.reduce((a,e)=>a+e[1],0);let q=Math.random()*t;for(const e of c){if(q<e[1])return e[0];q-=e[1]}return c[0][0]}
+const DT={};
+// ---- ビル：本体＋（セットバックした上階）＋屋上設備 or 屋上看板。当たり判定は見た目の箱そのもの ----
+function mkBld(bx,h0,h1,opt){opt=opt||{};const top=ground*(isPC()?.7:.64),w=(opt.w||(95+Math.random()*150))*S;
+  let bh=Math.min(top-12*S,ground*(h0+Math.random()*h1));
+  const st='grid'; // 窓はもとの1種類
+  let roof=opt.roof||pickNot([['tank',1],['ac',1],['antenna',.8],['crown',.9],['sign',w>115*S?1.1:0],['none',.5]],DT.roof);DT.roof=roof;
+  const o={k:'building',x:bx,w,bh,st,roof,seed:Math.random()*1000,parts:[],eq:[]};
+  let tier=null;
+  if(roof!=='sign'&&w>125*S&&bh>ground*.28&&Math.random()<.4){const tw=w*(.48+Math.random()*.22),th=Math.min(bh*(.1+Math.random()*.12),3*FLR());tier={dx:(w-tw)*(Math.random()<.5?.18:.82),w:tw,h:th};}
+  if(tier&&bh+tier.h>top){bh=top-tier.h}
+  o.parts.push({dx:0,w,y:bh,h:bh});
+  let rx=0,rw=w,ry=bh;
+  if(tier){o.tier=1;o.parts.push({dx:tier.dx,w:tier.w,y:bh+tier.h,h:tier.h});rx=tier.dx;rw=tier.w;ry=bh+tier.h}
+  // 屋上
+  if(roof==='sign'){const sw=w*(.62+Math.random()*.26),k=sw/(1240-295),sh=(799-276)*k;if(bh+sh>top){bh=top-sh;o.parts[0].y=o.parts[0].h=bh}o.sign={dx:(w-sw)*(.2+Math.random()*.6),w:sw,h:sh,k};ry=bh+sh}
+  else if(roof==='tank'){const tw=Math.max(18*S,Math.min(30*S,rw*.22)),dx=rx+(rw-tw)*(.15+Math.random()*.7);o.eq.push({t:'tank',dx,w:tw,y0:ry,h:tw*1.3});ry+=tw*1.3}
+  else if(roof==='ac'){const n=2+Math.floor(Math.random()*2);let ex=rx+rw*(.1+Math.random()*.15);for(let i=0;i<n&&ex<rx+rw-24*S;i++){const ew=(14+Math.random()*10)*S,eh=(9+Math.random()*6)*S;o.eq.push({t:'box',dx:ex,w:ew,y0:ry,h:eh});ex+=ew+(6+Math.random()*16)*S}ry+=15*S}
+  else if(roof==='antenna'){const ah=(34+Math.random()*30)*S,dx=rx+rw*(.2+Math.random()*.6);o.eq.push({t:'mast',dx:dx-2*S,w:4*S,y0:ry,h:ah});ry+=ah}
+  else if(roof==='crown'){o.eq.push({t:'crown',dx:rx-4*S,w:rw+8*S,y0:ry,h:6*S});if(Math.random()<.6){const bw=Math.min(26*S,rw*.3);o.eq.push({t:'box',dx:rx+rw*(.55+Math.random()*.2)-bw/2,w:bw,y0:ry+6*S,h:22*S})}ry+=28*S}
+  o.bh=bh;o.h=ry;return o}
+function winPaint(o,x,p){const y0=ground-p.y,px=x+p.dx;ctx.fillStyle='rgba(255,243,214,.55)';const cols=Math.floor((p.w-20*S)/(30*S));
+  for(let c=0;c<cols;c++)for(let r=0;20*S+r*38*S<p.h-30*S;r++)if(rnd(Math.floor(o.seed)+p.dx+c*31+r*7)<.35)ctx.fillRect(px+14*S+c*30*S,y0+20*S+r*38*S,Math.max(4,10*S),Math.max(6,14*S))}
+function drawBld(o,x){for(const p of o.parts){const y=ground-p.y;ctx.fillStyle='#060A18';ctx.fillRect(x+p.dx,y,p.w,p.h);
+    ctx.strokeStyle=rim(y,ground);ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x+p.dx,y+p.h);ctx.lineTo(x+p.dx,y);ctx.lineTo(x+p.dx+p.w,y);ctx.lineTo(x+p.dx+p.w,y+p.h);ctx.stroke();winPaint(o,x,p)}
+  for(const e of o.eq){const ex=x+e.dx,yb=ground-e.y0,yt=yb-e.h;ctx.fillStyle='#060A18';ctx.strokeStyle='rgba(205,225,255,.6)';ctx.lineWidth=2;
+    if(e.t==='tank'){const lh=e.h*.3;ctx.fillRect(ex+e.w*.12,yt+e.h*.7,2*S,lh);ctx.fillRect(ex+e.w*.88-2*S,yt+e.h*.7,2*S,lh);ctx.beginPath();ctx.roundRect(ex,yt,e.w,e.h*.72,3*S);ctx.fill();ctx.stroke()}
+    else if(e.t==='mast'){ctx.strokeStyle='#3A4F86';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ex+e.w/2,yb);ctx.lineTo(ex+e.w/2,yt+2*S);ctx.moveTo(ex+e.w/2-7*S,yt+e.h*.35);ctx.lineTo(ex+e.w/2+7*S,yt+e.h*.35);ctx.stroke();beacon(ex+e.w/2,yt)}
+    else{ctx.fillRect(ex,yt,e.w,e.h);ctx.strokeRect(ex,yt,e.w,e.h)}}
+  if(o.sign&&dtReady){const sg=o.sign,im=II.rooftop_sign,k=sg.k;silDraw('rooftop_sign',(c,dx,dy)=>ctx.drawImage(c,x+sg.dx-295*k+dx,ground-o.bh-799*k+dy,im.width*k,im.height*k))}}
+function bldHit(o,cx,cy,r){if(cx+r<o.x-10*S||cx-r>o.x+o.w+10*S||cy+r<ground-o.h-10*S)return false;
+  for(const p of o.parts)if(cx+r>o.x+p.dx&&cx-r<o.x+p.dx+p.w&&cy+r>ground-p.y)return true;
+  for(const e of o.eq){const ins=e.t==='tank'?e.w*.1:0;if(cx+r>o.x+e.dx+ins&&cx-r<o.x+e.dx+e.w-ins&&cy+r>ground-e.y0-e.h&&cy-r<ground-e.y0)return true}
+  if(o.sign&&dtReady){const sg=o.sign,k=sg.k;if(maskHit(MASK.ind_rooftop_sign,o.x+sg.dx-295*k,ground-o.bh-799*k,k,cx,cy,r))return true}
+  return false}
+// ---- 歩道橋：素材をそのまま縮小。中央の通路は手すりの柱の間で切り詰めて長さを変える（階段・橋脚・手すりの形はそのまま） ----
+const BR_CUT=[[0,0],[727,846],[727,966],[727,1085],[727,1205]];
+function brGeo(o,x){const k=o.h/(624-149),[a,b]=BR_CUT[o.cut];return {k,a,b,ox:x-91*k,oy:ground-624*k}}
+function drawBridge(o,x){if(!dtReady)return;const im=II.pedestrian_bridge,{k,a,b,ox,oy}=brGeo(o,x);
+  silDraw('pedestrian_bridge',(c,dx,dy)=>{if(!o.cut){ctx.drawImage(c,ox+dx,oy+dy,im.width*k,im.height*k);return}
+    ctx.drawImage(c,0,0,a,im.height,ox+dx,oy+dy,a*k,im.height*k);ctx.drawImage(c,b-1,0,im.width-b+1,im.height,ox+(a-1)*k+dx,oy+dy,(im.width-b+1)*k,im.height*k)})}
+function bridgeHit(o,cx,cy,r){const mk=MASK.ind_pedestrian_bridge;if(!mk)return false;const {k,a,b,ox,oy}=brGeo(o,o.x);
+  for(const [ax,ay] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){let lx=(cx+ax*r*.78-ox)/k;const ly=(cy+ay*r*.78-oy)/k;if(o.cut&&lx>a)lx+=b-a;
+    const u=lx/mk.q|0,v=ly/mk.q|0;if(u>=0&&v>=0&&u<mk.w&&v<mk.h&&mk.m[v*mk.w+u])return true}return false}
+// ---- 街の小物（素材）：信号機・街路樹。大きさはビルの階高から ----
+function mkProp(a,bx,h){return {k:'prop',a,x:bx,w:indW(a,h),h}}
+const sigH=()=>.75*(ground*.475+30*S); // 信号機（灯器）の基準の大きさ。統一
+// 信号機：灯器と腕はこの大きさのまま、柱だけ細く（0.6倍）・全体の高さは0.8倍
+const SG={x0:249,sp:322,x1:657,y0:205,ys:430,y1:1654,th:.6};
+function mkSig(bx){const h0=sigH(),k=h0/(SG.y1-SG.y0),cw=(SG.sp-SG.x0)*k*SG.th;return {k:'sig',x:bx,h:h0*.8,k0:k,cw,w:cw+(SG.x1-SG.sp)*k}}
+function sigSlices(im,o,x,dy){const k=o.k0,yT=ground-o.h+(dy||0),th=(SG.ys-SG.y0)*k,hb=o.h-th;
+  ctx.drawImage(im,SG.x0,SG.y0,SG.sp-SG.x0,SG.ys-SG.y0,x,yT,o.cw,th);
+  ctx.drawImage(im,SG.x0,SG.ys,SG.sp-SG.x0,SG.y1-SG.ys,x,yT+th-.5,o.cw,hb+.5);
+  ctx.drawImage(im,SG.sp,SG.y0,SG.x1-SG.sp,SG.ys-SG.y0,x+o.cw-.5,yT,(SG.x1-SG.sp)*k+.5,th)}
+function drawSig(o,x){if(!II.traffic_signal)return;silDraw('traffic_signal',(c,dx,dy)=>sigSlices(c,o,x+dx,dy));sigGlow(x+o.cw+(609.6-SG.sp)*o.k0,ground-o.h+(361.2-SG.y0)*o.k0)}
+function sigHit(o,cx,cy,r){const mk=MASK.ind_traffic_signal;if(!mk)return false;const k=o.k0,yT=ground-o.h,ox=o.x+o.cw-SG.sp*k,oy=yT-SG.y0*k;
+  for(const [ax,ay] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const px=cx+ax*r*.78,py=cy+ay*r*.78;
+    if(px<o.x+o.cw){if(px>o.x+o.cw*.1&&py>yT)return true;continue}
+    const u=((px-ox)/k)/mk.q|0,v=((py-oy)/k)/mk.q|0;if(u>=0&&v>=0&&u<mk.w&&v<mk.h&&mk.m[v*mk.w+u])return true}return false} // 電柱と同じ高さの幅
+// 街灯（素材）。繁華街らしい青白いあかり
+// スタート画面の電灯：新しい街灯の素材を左右反転。灯の位置と光は元の電灯と同じ
+function startLamp(lx){const im=II.streetlight,b=IND.streetlight,ph=H*.25,k=ph/(b[3]-62),W0=im.width*k,X0=lx-(im.width-165)*k,yT=ground-b[3]*k,hy=yT+62*k,gr=Math.max(200,ph*.85);
+  const g=ctx.createRadialGradient(lx,hy,4,lx,hy,gr);g.addColorStop(0,'rgba(170,200,245,.45)');g.addColorStop(.4,'rgba(90,130,200,.18)');g.addColorStop(1,'rgba(60,100,180,0)');ctx.fillStyle=g;ctx.fillRect(lx-gr,hy-gr,gr*2,gr*2);
+  const cg=ctx.createLinearGradient(0,hy,0,ground);cg.addColorStop(0,'rgba(150,190,245,.10)');cg.addColorStop(1,'rgba(150,190,245,.02)');ctx.fillStyle=cg;ctx.beginPath();ctx.moveTo(lx-6,hy);ctx.lineTo(lx+6,hy);ctx.lineTo(lx+ph*.45,ground);ctx.lineTo(lx-ph*.45,ground);ctx.closePath();ctx.fill();
+  ctx.save();ctx.translate(X0+W0,0);ctx.scale(-1,1);rimDraw('streetlight',0,yT,W0,im.height*k);ctx.restore()}
+function dtLamp(lx){const im=II.streetlight,b=IND.streetlight,h=FLR()*2.9,k=h/(b[3]-b[1]),x0=lx-b[0]*k-(b[2]-b[0])*k*.15,hx=x0+165*k,hy=ground-b[3]*k+62*k;
+  const gr=Math.max(150,h*1.9),g=ctx.createRadialGradient(hx,hy,3,hx,hy,gr);g.addColorStop(0,'rgba(170,200,245,.4)');g.addColorStop(.4,'rgba(90,130,200,.15)');g.addColorStop(1,'rgba(60,100,180,0)');ctx.fillStyle=g;ctx.fillRect(hx-gr,hy-gr,gr*2,gr*2);
+  const cg=ctx.createLinearGradient(0,hy,0,ground);cg.addColorStop(0,'rgba(150,190,245,.10)');cg.addColorStop(1,'rgba(150,190,245,.02)');ctx.fillStyle=cg;ctx.beginPath();ctx.moveTo(hx-4,hy);ctx.lineTo(hx+4,hy);ctx.lineTo(hx+h*.45,ground);ctx.lineTo(hx-h*.45,ground);ctx.closePath();ctx.fill();
+  ctx.drawImage(im,x0,ground-b[3]*k,im.width*k,im.height*k)}
+// ---- 繁華街の並べ方：パターンを抽選（直前と同じパターンは選ばない） ----
+function spawnDT(x,hd){
+  const pat=pickNot([['row',1.3],['tower',.7],['wire',G.dist>30?.9:0],['sign',.6],['bridge',G.dist>30?.7:0],['signal',.8],['ind',G.dist>20?1.1:0],['lamp',.5]],DT.pat);DT.pat=pat;
+  const push=o=>{obs.push(o);return o};let o,cx=x;
+  if(pat==='row'){const n=G.dist>40&&Math.random()<.55+.25*hd?2+Math.floor(Math.random()*(1.6+hd)):1;let ph=-1;
+    for(let i=0;i<n;i++){let b;for(let t=0;t<4;t++){b=mkBld(cx,.27,.28+.1*hd);if(Math.abs(b.bh-ph)>ground*.07)break}ph=b.bh;o=i<n-1?push(b):b;cx=b.x+b.w+(Math.random()<.5?0:(4+Math.random()*22)*S)}if(n>1)o.row=n}
+  else if(pat==='tower'){o=mkBld(x,.46,.14+.08*hd,{w:110+Math.random()*90,roof:Math.random()<.55?'sign':undefined})}
+  else if(pat==='wire'){const py=ground*(.4-.12*hd+Math.random()*(.25+.15*hd)),span=(300+Math.random()*120+120*hd)*S;o={k:'wire',x,w:span,py,sag:(30+Math.random()*30+25*hd)*S}} // 元の繁華街の電柱（コードで描く）
+  else if(pat==='bridge'){const h=1.3*FLR()*(3.4+Math.random()*1.6+.6*hd),cut=Math.floor(Math.random()*5),k=h/(624-149);o={k:'bridge',x,w:(1990-(BR_CUT[cut][1]-BR_CUT[cut][0]))*k,h,cut};o.gapK=1.1}
+  else if(pat==='sign'){ // 看板（素材）：柱つきの案内板。ビルと同じ色、文字の明かりは残す
+    o=mkProp('street_sign',x,sigH()*(.8+Math.random()*.2));o.gapK=.85}
+  else if(pat==='ind'){ // 工場の建物：煙突・給水塔・タンク・赤い灯のやぐら。ビルと並ぶこともある
+    const a=pickNot([['smokestack',1],['storage_tower',1],['storage_tank',.8],['lattice_warning_tower',.9]],DT.ind);DT.ind=a;
+    const hr={smokestack:[.45,.22],storage_tower:[.36,.2],storage_tank:[.17,.1],lattice_warning_tower:[.34,.2]}[a],top=ground*(isPC()?.7:.64),h=Math.min(top,ground*(hr[0]+Math.random()*(hr[1]+.06*hd)));
+    const f={k:'fac',a,x,w:indW(a,h),h,smoke:a==='smokestack'&&Math.random()<.8,seed:Math.random()};
+    if(Math.random()<.4){const b=push(mkBld(x,.25,.22+.1*hd));f.x=b.x+b.w+(30+Math.random()*50)*S;o=f;o.row=2}else o=f}
+  else if(pat==='lamp'){ // 街灯（素材）。背の高さは信号機と同じくらい
+    const h=sigH()*(.85+Math.random()*.2);o=mkProp('streetlight',x,h);o.gapK=.85}
+  else{ // signal：ビルとビルの間に信号機
+    const b1=push(mkBld(x,.25,.22+.1*hd)),sx=b1.x+b1.w+(40+Math.random()*50)*S,sg=push(mkSig(sx));
+    o=mkBld(sg.x+sg.w+(50+Math.random()*60)*S,.25,.24+.1*hd);o.row=3}
+  return o}
+
+function draw(){
+  ctx.save();if(G.shake>0)ctx.translate((Math.random()-.5)*30*G.shake,(Math.random()-.5)*20*G.shake);
+  const sg=ctx.createLinearGradient(0,0,0,ground);sg.addColorStop(0,'#080B14');sg.addColorStop(.6,'#0D1428');sg.addColorStop(1,'#142347');ctx.fillStyle=sg;ctx.fillRect(-20,-20,W+40,H+40);
+  const mx0=W*.174,my0=H*.115,mr=Math.max(22,Math.min(W,H)*.039);
+  ctx.save();ctx.translate(mx0,my0);ctx.rotate(.55);const bg=ctx.createLinearGradient(0,-H*.18,0,H*.18);bg.addColorStop(0,'rgba(70,120,200,0)');bg.addColorStop(.5,'rgba(70,120,200,.13)');bg.addColorStop(1,'rgba(70,120,200,0)');ctx.fillStyle=bg;ctx.fillRect(0,-H*.18,Math.hypot(W,H)*1.2,H*.36);ctx.restore();
+  for(const s of stars){const x=((s.x*W*2.2-G.cam*.03)%(W*2.2)+W*2.2)%(W*2.2);if(x>W)continue;ctx.globalAlpha=.45+.4*(.5+.5*Math.sin(G.t*1.1+s.t));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,s.y*ground*.85,s.r,0,7);ctx.fill()}
+  ctx.globalAlpha=1;
+  {const hg=ctx.createRadialGradient(mx0,my0,mr*.8,mx0,my0,mr*6);hg.addColorStop(0,'rgba(150,185,240,.35)');hg.addColorStop(1,'rgba(150,185,240,0)');ctx.fillStyle=hg;ctx.fillRect(mx0-mr*6,my0-mr*6,mr*12,mr*12)}
+  ctx.fillStyle='#EAF2FF';ctx.beginPath();ctx.arc(mx0,my0,mr,0,7);ctx.fill();
+  const e=G.intro*G.intro*(3-2*G.intro),Z=1+(1/.62-1)*e;
+  ctx.save();ctx.translate(W*.3,ground);ctx.scale(Z,Z);ctx.translate(-W*.3,-ground);
+  hills(.1,ground-H*.12,H*.07,'#0F1A33',1.3);
+  city2(.3,'#0E1730',.3,3,.30,.62,1.0,14);city2(.55,'#121E3B',.55,71,.18,.42,1.05,22);
+  forestBG('bgfar',.3,.26,.42,.3,9,.12);forestBG('bgmid',.42,.34,.54,.38,21,.1);forestBG('bgnear',.55,.42,.62,.5,33,.06);fireflies();
+  {const gap=900*S,lc=G.cam*.7,l0=W*.3+W*.36*.62;for(let i=Math.floor((lc-l0)/gap)-1;i<=Math.floor((lc+W*2-l0)/gap)+1;i++){const lx=l0+i*gap-lc;if(lx>-300&&lx<W*2){const z=zoneOf(worldD(lx,.7));if(z===0&&i===0){if(resReady)startLamp(lx);else lamp(lx)}}}}
+  // 森の足もとの低い霧
+  for(const [a,b] of forestSpans(1)){const g=ctx.createLinearGradient(0,ground-H*.14,0,ground+8);g.addColorStop(0,'rgba(60,84,148,0)');g.addColorStop(1,'rgba(70,96,160,.08)');ctx.fillStyle=g;ctx.fillRect(Math.max(-W,a),ground-H*.14,Math.min(W*2,b)-Math.max(-W,a),H*.14+8)}
+  // 地面：街は平ら、森はゆるやかな起伏。どちらも同じ細い白線
+  {const gg=ctx.createLinearGradient(0,ground,0,H);gg.addColorStop(0,'#161C2C');gg.addColorStop(1,'#0A1024');ctx.fillStyle=gg;ctx.beginPath();ctx.moveTo(-W,H+20);
+    for(let x=-W;x<=W*2;x+=4)ctx.lineTo(x,groundAt(x));ctx.lineTo(W*2,H+20);ctx.closePath();ctx.fill()}
+  for(let i=Math.floor(G.cam/23);i<=Math.floor((G.cam+W)/23)+1;i++){const q=i*23+rnd(i+300)*20,sx=q-G.cam;ctx.fillStyle=rnd(i+400)<.5?'#2A3248':'#10141F';ctx.fillRect(sx,groundAt(sx)+6+rnd(i+500)*(H-ground-10),1.5+rnd(i+600)*2,1.5)}
+  ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  {const sp=forestSpans(1).filter(([a,b])=>b>-W&&a<W*2);if(!sp.length)ctx.fillRect(-W,ground-1,W*3,2);else{ctx.beginPath();for(let x=-W;x<=W*2;x+=3)x>-W?ctx.lineTo(x,groundAt(x)):ctx.moveTo(x,groundAt(x));ctx.stroke()}}
+  for(const o of obs)if(o.k!=='animal')drawObs(o);
+  for(const f of flora)drawFlora(f);
+  for(const o of obs)if(o.k==='animal')drawAnimal(o);  // 動物は一番手前
+  for(const d of deco)drawDeco(d);
+  for(const b of birds)drawBird(b);
+  for(const g of gems)drawGem(g);
+  // カラス
+  const px=W*.3,air=P.y<-1||P.dead;const ck=CK;const lift=-P.y;
+  const go=G.gOff||0;ctx.fillStyle='rgba(4,6,14,.75)';ctx.beginPath();ctx.ellipse(px,ground-go+3,110*ck*S*Math.max(.3,1-lift/(500*S)),Math.max(4,9*S),0,0,7);ctx.fill();
+  ctx.save();ctx.translate(px,ground-go+P.y);
+  if(P.dead){ctx.translate(0,-80*CK*S);ctx.rotate(P.rot);ctx.translate(0,80*CK*S)}else if(!air){const pk=(P.peck||0);ctx.translate(40*ck*S,0);ctx.rotate(pk*.4);ctx.translate(-40*ck*S,0)}else ctx.rotate(Math.max(-.3,Math.min(.35,P.vy/(1800*S))));
+  if(!air&&G.mode==='play')ctx.translate(0,-Math.abs(Math.sin(P.walkP))*3*S);ctx.scale(S*ck*(1-P.sq*.3),S*ck*(1+P.sq));drawCrow(air,P.wingP,P.blink,G.mode==='play'&&!P.dead?P.walkP:null,P.dead);ctx.restore();
+  for(const p of parts){ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x-G.cam,ground+p.y,p.r,0,7);ctx.fill()}
+  ctx.globalAlpha=1;ctx.restore();ctx.restore();
+  const vg=ctx.createRadialGradient(W*.5,H*.55,Math.min(W,H)*.25,W*.5,H*.55,Math.hypot(W,H)*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,4,10,.65)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  if(G.flash>0){const f=Math.sin(Math.min(1,G.flash)*Math.PI)*.9;const eg=ctx.createRadialGradient(W*.5,H*.5,Math.min(W,H)*.32,W*.5,H*.5,Math.hypot(W,H)*.6);eg.addColorStop(0,'rgba(170,205,255,0)');eg.addColorStop(1,`rgba(170,205,255,${.55*f})`);ctx.fillStyle=eg;ctx.fillRect(0,0,W,H)}
+  if(!reduce&&G.t-grainT>1/24){grainT=G.t;grainI=(grainI+1)%GRAIN.length;gox=Math.random()*256|0;goy=Math.random()*256|0}
+  ctx.save();ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.55;ctx.translate(-gox,-goy);ctx.fillStyle=GRAIN[grainI];ctx.fillRect(0,0,W+256,H+256);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.10;ctx.translate(-goy,-gox);ctx.fillStyle=GRAIN[(grainI+2)%GRAIN.length];ctx.fillRect(0,0,W+256,H+256);ctx.restore();
+}
+let grainT=0,grainI=0,gox=0,goy=0;
+const GRAIN=Array.from({length:reduce?1:5},()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const d=g.createImageData(256,256);
+  for(let i=0;i<d.data.length;i+=4){const v=Math.random()<.5?Math.random()*255:128+(Math.random()-.5)*60;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);return ctx.createPattern(c,'repeat')});
+
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
