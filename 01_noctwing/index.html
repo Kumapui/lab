@@ -76,13 +76,42 @@ body{font-family:"Afacad",system-ui,sans-serif;font-weight:400;letter-spacing:.0
 #spd.on{opacity:1;transform:scale(1)}
 @keyframes press{0%,100%{transform:translateY(0)}40%{transform:translateY(2px)}}
 @keyframes ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
+/* 歯車ボタンと設定パネル */
+#gear{position:fixed;z-index:30;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;display:grid;place-items:center;border:0;background:none;color:#EAF2FF;opacity:.9;cursor:pointer;pointer-events:auto;transition:opacity .3s;filter:drop-shadow(0 0 5px rgba(200,220,255,.35))} /* 距離の数字と同じくらいの大きさ・明るさ */
+#gear:hover{opacity:1}#gear.hide{opacity:0;pointer-events:none}
+#cfg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(3,5,12,.62);transition:opacity .3s}
+#cfg.hide{opacity:0;pointer-events:none}
+#cfg .card{width:min(360px,86vw);padding:26px 24px 22px;background:var(--card);border:1px solid var(--line);box-shadow:0 0 30px rgba(120,160,255,.12);text-align:center}
+#cfg .ttl{font-size:18px;letter-spacing:.14em;padding-left:.14em;color:var(--dim);margin-bottom:20px}
+#cfg .row{display:grid;grid-template-columns:54px 64px 1fr;align-items:center;gap:12px;margin:14px 0}
+#cfg .nm{font-size:17px;letter-spacing:.12em;text-align:left;color:var(--pale)}
+#cfg .tg{height:34px;border:1px solid rgba(214,226,250,.55);background:rgba(150,185,245,.12);color:#EAF2FF;font:400 15px/1 "Afacad",sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+#cfg .tg.off{background:none;color:var(--faint);border-color:var(--line)}
+#cfg .mute input{opacity:.35}
+#cfg input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:rgba(214,226,250,.35);outline:none}
+#cfg input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#EAF2FF;box-shadow:0 0 10px rgba(200,220,255,.7);cursor:pointer}
+#cfg input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#EAF2FF;box-shadow:0 0 10px rgba(200,220,255,.7)}
+#cfg .btn{position:relative;left:auto;top:auto;transform:none;width:100%;height:50px;margin-top:12px;font-size:20px}
+.res .btn.sub{margin-top:12px;height:46px;font-size:18px;background:none;border-color:var(--line);color:var(--dim);box-shadow:none;animation:none}
+/* 起動時：音のオン・オフを選ぶ画面 */
+#snd{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#0B1020;transition:opacity .7s;pointer-events:auto}
+#snd.out{opacity:0;pointer-events:none}
+#snd .q{font-size:clamp(15px,3.6vw,20px);letter-spacing:.14em;padding-left:.14em;color:var(--dim)}
+#snd .row{display:flex;gap:18px}
+#snd .btn{position:relative;left:auto;top:auto;transform:none;width:clamp(120px,32vw,170px);height:clamp(52px,6.6vh,70px)}
 </style>
 <canvas id="c"></canvas>
+<button id="gear" class="hide" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.4"/></svg></button>
+<div id="cfg" class="hide"><div class="card"><div class="ttl">Sound</div>
+<div class="row" id="bgmRow"><div class="nm">BGM</div><button class="tg" id="bgmTg">On</button><input type="range" min="0" max="100" id="bgmVol"></div>
+<div class="row" id="seRow"><div class="nm">SE</div><button class="tg" id="seTg">On</button><input type="range" min="0" max="100" id="seVol"></div>
+<button class="btn" id="cfgClose">Close</button></div></div>
+<div id="snd"><div class="q glow">Sound</div><div class="row"><button class="btn" id="sndOn">On</button><button class="btn" id="sndOff">Off</button></div></div>
 <div class="hud hide" id="hud"><div><span class="num" id="dist">0</span><small>M</small></div><div class="gem">✦ <span class="num" id="gems">0</span></div></div>
 <div class="panel" id="title"><div class="logo glow">NOCTWING</div><div class="tag glow">Fly through the neon night</div><button class="btn" id="startBtn">Start</button></div>
 <div id="spd" class="glow">Speed up</div>
 <div class="tip hide" id="tip"><div class="tipbox" id="tipbox"></div></div>
-<div class="panel hide" id="over"><div class="res"><div class="lbl sc">Score</div><div class="score glow" id="score">0</div><div class="stats"><div><div class="lbl">Distance</div><div class="val"><span id="odist">0</span><small>M</small></div></div><div><div class="lbl">✦</div><div class="val"><span id="ogems">0</span></div></div></div><div class="best" id="best"></div><button class="btn" id="againBtn">Retry</button></div></div>
+<div class="panel hide" id="over"><div class="res"><div class="lbl sc">Score</div><div class="score glow" id="score">0</div><div class="stats"><div><div class="lbl">Distance</div><div class="val"><span id="odist">0</span><small>M</small></div></div><div><div class="lbl">✦</div><div class="val"><span id="ogems">0</span></div></div></div><div class="best" id="best"></div><button class="btn" id="againBtn">Retry</button><button class="btn sub" id="titleBtn">Title</button></div></div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -104,7 +133,7 @@ const isPC=()=>W>H&&W>=700;
 function layout(){S=Math.max(.42,Math.min(1,Math.min(W,H*1.4)*.195/292));ground=isPC()?H*.9:H*.83;CK=isPC()?.48:.62}
 
 // ===== 状態 =====
-const G={intro:1,mode:'title',t:0,cam:0,speed:0,dist:0,gems:0,shake:0,overT:0,best:0};
+const G={ask:1,intro:1,mode:'title',t:0,cam:0,speed:0,dist:0,gems:0,shake:0,overT:0,best:0};
 try{G.best=+localStorage.getItem('samporph-crow-best')||0}catch(e){}
 const P={y:0,vy:0,flapT:0,wingP:0,blink:0,nextBlink:2,sq:0,rot:0,dead:false};
 // ===== はじめての人への案内 =====
@@ -143,12 +172,12 @@ reset();
 function startGame(){if(G.mode!=='title'&&!(G.mode==='over'&&G.overT>.6))return;if(G.mode==='over')reset();
   G.mode='takeoff';G.toT=0;$('title').classList.add('hide');$('over').classList.add('hide');$('hud').classList.remove('hide');P.vy=-760*S;P.flapT=.6;P.sq=.2;
   for(let i=0;i<10;i++)parts.push({x:G.cam+W*.3+(Math.random()-.5)*60*S,y:-4*S,vx:(Math.random()-.5)*200*S,vy:-(60+Math.random()*120)*S,life:.6,r:(2+Math.random()*2.5)*S,c:'#3A4F86'})}
-function flap(){if(G.mode==='title'){startGame();return}if(G.mode==='over'){startGame();return}if(G.mode==='takeoff')G.mode='play';
-  if(P.dead)return;G.flaps=(G.flaps||0)+1;P.vy=-620*S;P.flapT=.28;P.sq=-.12;for(let i=0;i<3;i++)parts.push({x:G.cam+W*.3-30*S,y:P.y-50*S,vx:-(60+Math.random()*80)*S,vy:(Math.random()*60)*S,life:.5,r:(1.5+Math.random()*2)*S,c:'rgba(190,215,255,.6)'})}
+function flap(){if(G.ask||G.paused)return;if(G.mode==='title'){startGame();return}if(G.mode==='over'){startGame();return}if(G.mode==='takeoff')G.mode='play';
+  if(P.dead)return;sfx('flap',.3,.9+Math.random()*.22);G.flaps=(G.flaps||0)+1;P.vy=-620*S;P.flapT=.28;P.sq=-.12;for(let i=0;i<3;i++)parts.push({x:G.cam+W*.3-30*S,y:P.y-50*S,vx:-(60+Math.random()*80)*S,vy:(Math.random()*60)*S,life:.5,r:(1.5+Math.random()*2)*S,c:'rgba(190,215,255,.6)'})}
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp'||e.key==='Enter')&&!e.repeat){flap();e.preventDefault()}});
-$('startBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();startGame()});
+$('startBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!G.ask)startGame()});
 $('againBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();startGame()});
-addEventListener('pointerdown',e=>{if(G.mode==='title'||G.mode==='over')return;e.preventDefault();flap()});
+addEventListener('pointerdown',e=>{if(G.ask||G.mode==='title'||G.mode==='over')return;e.preventDefault();flap()});
 
 // ===== 障害物と光るものを並べる =====
 // 種類：building（地面から）/ tree（森ゾーンの木）/ wire（電柱と電線）/ hang（上から吊り下がる看板）
@@ -277,6 +306,7 @@ function hitCircle(cx,cy,r){
 
 let last=performance.now();
 function frame(now){
+  if(G.paused){last=now;layout();draw();requestAnimationFrame(frame);return}
   const dt=Math.min(.033,(now-last)/1000);last=now;G.t+=dt;layout();
   if(G.mode!=='title')G.intro=Math.max(0,G.intro-dt/1.1);
   if(G.mode==='takeoff'){G.toT+=dt;P.vy+=900*S*dt;P.y+=P.vy*dt;P.wingP+=dt*20;G.cam+=G.speed*Math.min(1,G.toT/.8)*dt;if(G.toT>.8)G.mode='play'}
@@ -300,7 +330,7 @@ function frame(now){
     if(P.y>0){P.y=0;P.vy=0;if(P.dead&&G.overT===0)gameOver()}
     G.gOff=tOff(G.cam+W*.3);const px=G.cam+W*.3,cy=ground-G.gOff+P.y-80*CK*S,r=44*CK*S;
     if(!P.dead&&cy<ground*.16)G.topT+=dt;else G.topT=Math.max(0,G.topT-dt*2);
-    if(!P.dead&&hitCircle(px,cy,r)){P.dead=true;P.vy=-300*S;G.shake=.4;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){};for(let i=0;i<16;i++){const a=Math.random()*7,v=(150+Math.random()*250)*S;parts.push({x:px,y:P.y-80*CK*S,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.8,r:(2+Math.random()*3)*S,c:'#CFE0FF'})}}
+    if(!P.dead&&hitCircle(px,cy,r)){P.dead=true;sfx('hit',.55,.95+Math.random()*.1);P.vy=-300*S;G.shake=.4;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){};for(let i=0;i<16;i++){const a=Math.random()*7,v=(150+Math.random()*250)*S;parts.push({x:px,y:P.y-80*CK*S,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.8,r:(2+Math.random()*3)*S,c:'#CFE0FF'})}}
     if(P.dead){P.rot+=dt*6;if(P.y>=0&&G.overT===0)gameOver()}
     for(const g of gems){if(g.got)continue;if(Math.hypot(g.x-px,ground+g.y-cy)<r+18*S&&!P.dead){g.got=true;G.gems++;$('gems').textContent=G.gems;
       for(let i=0;i<8;i++){const a=Math.random()*7,v=(80+Math.random()*160)*S;parts.push({x:g.x,y:g.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5,r:(1.5+Math.random()*2)*S,c:'#EAF2FF',nog:1})}}}
@@ -764,7 +794,7 @@ function sigHit(o,cx,cy,r){const mk=MASK.ind_traffic_signal;if(!mk)return false;
 // スタート画面の電灯：新しい街灯の素材を左右反転。灯の位置と光は元の電灯と同じ
 // 起動時の点灯：チカチカ…（間）…ポウ…とゆっくり明るくなる。値は 0（消灯）〜1（点灯）
 let LAMP_T0=null;const LAMP_SEQ=[[.25,0],[.31,.9],[.40,0],[.46,.75],[.70,0],[.74,.85],[.79,0],[.83,.5],[1.25,0]];
-function lampOn(){if(LAMP_T0==null)LAMP_T0=performance.now();const t=(performance.now()-LAMP_T0)/1000;if(t>=2.1)return 1;
+function lampOn(){if(LAMP_T0==null)return 0;const t=(performance.now()-LAMP_T0)/1000;if(t<0)return 0;if(t>=2.1)return 1;
   if(t>=1.25){const u=(t-1.25)/.85;return u*u*(3-2*u)} // ポウ…
   let v=0;for(const [e,b] of LAMP_SEQ){if(t<e)return v;v=b}return v} // チカチカ
 let LAMP_OFF=null;function lampOffImg(){if(LAMP_OFF)return LAMP_OFF;const im=II.streetlight,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;
@@ -801,6 +831,50 @@ function spawnDT(x,hd){
     o=mkBld(sg.x+sg.w+(50+Math.random()*60)*S,.25,.24+.1*hd);o.row=3}
   return o}
 
+// ===================== 音 =====================
+// 起動時に音のオン・オフを選ぶ → 無音のまま電灯がジジジッ…チカッ（電灯の音だけ）→ そのあとBGMが始まる
+// 歯車ボタンの設定で、BGMとSE（効果音）それぞれのオン・オフと音量を変えられる（この端末に保存）
+const AU={ctx:null,buf:{},bgmBus:null,seBus:null,bgmSrc:null,loading:false};
+const SND={bgm:{on:true,vol:.8},se:{on:true,vol:.8}};
+try{const v=JSON.parse(localStorage.getItem('noctwing-sound')||'null');if(v&&v.bgm&&v.se){SND.bgm.vol=+v.bgm.vol;SND.se.vol=+v.se.vol}}catch(e){}
+function sndSave(){try{localStorage.setItem('noctwing-sound',JSON.stringify(SND))}catch(e){}}
+const BGM_PRE=.5,BGM_LEN=2761043/44100; // bgm.mp3 は前に0.5秒・後ろに1秒、曲の続きを足してある。ループは [0.5秒, 0.5秒+1周] で切れ目なし
+async function auLoad(n,u){if(AU.buf[n])return;try{const r=await fetch(u);AU.buf[n]=await AU.ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}}
+function busVol(){if(!AU.ctx)return;const t=AU.ctx.currentTime;
+  AU.bgmBus.gain.setTargetAtTime(SND.bgm.on?SND.bgm.vol:0,t,.08);AU.seBus.gain.setTargetAtTime(SND.se.on?SND.se.vol:0,t,.03)}
+function auEnsure(){if(AU.ctx)return true;try{const c=new (window.AudioContext||window.webkitAudioContext)();AU.ctx=c;
+    AU.bgmBus=c.createGain();AU.seBus=c.createGain();AU.bgmBus.connect(c.destination);AU.seBus.connect(c.destination);AU.bgmBus.gain.value=0;AU.seBus.gain.value=0;busVol();c.resume();
+    auLoad('flap','audio/se_flap.mp3');auLoad('hit','audio/se_hit.mp3');return true}catch(e){AU.ctx=null;return false}}
+function sfx(n,vol,rate){if(!AU.ctx||!SND.se.on||!AU.buf[n]||AU.ctx.state!=='running')return;const s=AU.ctx.createBufferSource();s.buffer=AU.buf[n];s.playbackRate.value=rate||1;const g=AU.ctx.createGain();g.gain.value=vol;s.connect(g);g.connect(AU.seBus);s.start()}
+function atLamp(sec){return Math.max(0,sec-(performance.now()-LAMP_T0)/1000)} // 電灯の点灯開始から sec 秒後まで、あと何秒か
+function bgmStart(delay,fade){if(AU.bgmSrc||!AU.ctx||!SND.bgm.on)return;auLoad('bgm','audio/bgm.mp3').then(()=>{const b=AU.buf.bgm,c=AU.ctx;if(!b||AU.bgmSrc||!SND.bgm.on)return;
+  const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=BGM_PRE;s.loopEnd=BGM_PRE+BGM_LEN;
+  const g=c.createGain(),at=c.currentTime+(typeof delay==='function'?delay():delay);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.55,at+fade);s.connect(g);g.connect(AU.bgmBus);s.start(at,BGM_PRE);AU.bgmSrc=s})}
+function lampSound(){auLoad('lamp','audio/se_lamp.mp3').then(()=>{const b=AU.buf.lamp,c=AU.ctx;if(!b||!SND.se.on)return;const el=(performance.now()-LAMP_T0)/1000;if(el>1)return;const s=c.createBufferSource();s.buffer=b;const g=c.createGain();g.gain.value=.8;s.connect(g);g.connect(AU.seBus);if(el<0)s.start(c.currentTime-el);else s.start(0,el)})}
+function chooseSound(on){if(!G.ask)return;SND.bgm.on=SND.se.on=on;sndSave();
+  $('snd').classList.add('out');setTimeout(()=>{$('snd').style.display='none';G.ask=0;$('gear').classList.remove('hide')},700);
+  LAMP_T0=performance.now()+600; // 画面が出てから電灯が点きはじめる
+  if(on&&auEnsure()){lampSound();bgmStart(()=>atLamp(2.7),2.5)}}
+$('sndOn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();chooseSound(true)});
+$('sndOff').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();chooseSound(false)});
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume()});
+// ---- 設定パネル（歯車）：開いている間はゲームを一時停止
+function cfgSync(){for(const k of ['bgm','se']){$(k+'Tg').textContent=SND[k].on?'On':'Off';$(k+'Tg').classList.toggle('off',!SND[k].on);$(k+'Vol').value=Math.round(SND[k].vol*100);$(k+'Row').classList.toggle('mute',!SND[k].on)}}
+function cfgOpen(){if(G.ask)return;G.paused=true;cfgSync();$('cfg').classList.remove('hide')}
+function cfgClose(){$('cfg').classList.add('hide');G.paused=false;last=performance.now()}
+const stop=e=>{e.stopPropagation()};
+for(const id of ['gear','cfg'])for(const ev of ['pointerdown','pointerup','click'])$(id).addEventListener(ev,stop);
+$('gear').addEventListener('click',e=>{e.preventDefault();if($('cfg').classList.contains('hide'))cfgOpen();else cfgClose()});
+$('cfgClose').addEventListener('click',cfgClose);
+$('cfg').addEventListener('click',e=>{if(e.target.id==='cfg')cfgClose()});
+for(const k of ['bgm','se']){
+  $(k+'Tg').addEventListener('click',()=>{SND[k].on=!SND[k].on;sndSave();if(SND[k].on&&auEnsure()){AU.ctx.resume();if(k==='bgm')bgmStart(0,1.5)}busVol();cfgSync();if(k==='se')sfx('flap',.3)});
+  $(k+'Vol').addEventListener('input',e=>{SND[k].vol=e.target.value/100;busVol();sndSave()});
+  $(k+'Vol').addEventListener('change',()=>{if(k==='se')sfx('flap',.3)})}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!G.ask){if($('cfg').classList.contains('hide'))cfgOpen();else cfgClose()}});
+// ---- リトライ画面から「タイトルに戻る」
+function goTitle(){if(G.mode!=='over'||G.overT<.6)return;reset();G.mode='title';$('over').classList.add('hide');$('hud').classList.add('hide');$('title').classList.remove('hide');$('spd').classList.remove('on')}
+$('titleBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();goTitle()});
 function draw(){
   ctx.save();if(G.shake>0)ctx.translate((Math.random()-.5)*30*G.shake,(Math.random()-.5)*20*G.shake);
   const sg=ctx.createLinearGradient(0,0,0,ground);sg.addColorStop(0,'#080B14');sg.addColorStop(.6,'#0D1428');sg.addColorStop(1,'#142347');ctx.fillStyle=sg;ctx.fillRect(-20,-20,W+40,H+40);
