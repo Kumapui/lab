@@ -37,6 +37,9 @@ body.touch .pc{display:none!important}body:not(.touch) .sp{display:none!importan
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 72% at 50% 52%,transparent 52%,rgba(5,8,18,.62) 100%)}
 #grain{position:fixed;inset:-50%;pointer-events:none;opacity:.075;mix-blend-mode:overlay;animation:gr .9s steps(6) infinite}
+#grain2{display:none;position:fixed;inset:-50%;pointer-events:none;opacity:.05;animation:gr .9s steps(6) infinite reverse}
+/* PC only: the dark sky and walls read too smooth, so add a visible film grain (overlay alone barely shows on near-black) */
+body.kbd #grain{opacity:.12}body.kbd #grain2{display:block}
 @keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-6%,3%)}40%{transform:translate(4%,-5%)}60%{transform:translate(-2%,6%)}80%{transform:translate(6%,1%)}100%{transform:translate(0,0)}}
 #rush{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 64% at 50% 56%,transparent 56%,rgba(168,191,233,.09) 84%,rgba(168,191,233,.16) 100%)}
 #grade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(83,103,135,.07),transparent 34%,transparent 66%,rgba(8,12,25,.3))}
@@ -44,7 +47,7 @@ body.touch .pc{display:none!important}body:not(.touch) .sp{display:none!importan
 #flash.on{opacity:.4;transition:none}
 </style>
 <canvas id="c" aria-label="ゲーム画面"></canvas>
-<div id="grade"></div><div id="rush"></div><div id="vig"></div><div id="grain"></div><div id="flash"></div>
+<div id="grade"></div><div id="rush"></div><div id="vig"></div><div id="grain"></div><div id="grain2"></div><div id="flash"></div>
 
 <style>
 /* ===== text & UI settings taken from kumapui.github.io/lab/01 ===== */
@@ -77,6 +80,16 @@ body.playing .hud{opacity:1}
 .h-ctrl{bottom:var(--b);right:16px;pointer-events:auto}
 .hb{width:56px;height:56px;display:grid;place-items:center;border:1px solid rgba(214,226,250,.45);background:rgba(150,185,245,.07);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 16px rgba(150,190,255,.12),inset 0 0 14px rgba(150,190,255,.08);touch-action:manipulation}
 .hb svg{width:12px;height:16px;opacity:.9}
+.h-cam{bottom:var(--b);left:16px;display:flex;pointer-events:auto;border:1px solid rgba(214,226,250,.45);background:rgba(150,185,245,.07);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 16px rgba(150,190,255,.12),inset 0 0 14px rgba(150,190,255,.08)}
+.ct{height:54px;min-width:76px;padding:0 14px;font:500 15px/1 "Afacad",sans-serif;letter-spacing:.12em;text-indent:.12em;text-transform:uppercase;color:var(--k-faint);transition:background .25s,color .25s;touch-action:manipulation}
+.h-cam,.h-ctrl{overflow:visible}
+.kh{display:none;position:absolute;bottom:100%;margin-bottom:8px;min-width:18px;height:18px;font-size:10px;letter-spacing:.04em;pointer-events:none}
+.kh-l{left:0}.kh-r{right:0}
+body.kbd .kh{display:inline-grid}body:not(.kbd) .kh{display:none!important}
+.ct+.ct{border-left:1px solid rgba(214,226,250,.25)}
+.ct.on{background:rgba(170,200,250,.2);color:#fff;text-shadow:0 0 10px rgba(200,220,255,.5)}
+body.touch .hb{width:45px;height:45px}body.touch .hb svg{width:10px;height:13px}body.touch .ct{height:43px;min-width:61px;padding:0 11px;font-size:12px}
+@media (hover:hover){.ct:hover{background:rgba(150,185,245,.16)}}
 @media (hover:hover){.hb:hover{background:rgba(150,185,245,.16)}}
 .hb:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .h-keys{bottom:calc(var(--b) + 18px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;transition:opacity 1.2s;font-size:13px;color:var(--k-dim)}
@@ -91,6 +104,17 @@ body.playing .hud{opacity:1}
 /* Speed up */
 #spd{position:fixed;left:0;right:0;top:40%;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(30px,7vw,48px);letter-spacing:.08em;padding-left:.08em;opacity:0;transform:scale(.96);transition:opacity .35s,transform .35s}
 #spd.on{opacity:1;transform:scale(1)}
+/* phones: landscape only */
+#rotate{position:fixed;inset:0;z-index:60;display:none;place-items:center;text-align:center;font-family:"Afacad",system-ui,sans-serif;text-transform:uppercase;color:#fff;
+ background:radial-gradient(ellipse 90% 60% at 50% 42%,#131D35,#080C19 75%)}
+body.rotlock #rotate{display:grid}
+#rotate .rti{width:140px;height:140px;filter:drop-shadow(0 0 10px rgba(200,220,255,.35))}
+#rotate .ph{transform-origin:60px 54px;animation:rph 2.6s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes rph{0%,22%{transform:none}48%,78%{transform:rotate(-90deg)}100%{transform:none}}
+#rotate .ar{animation:rar 2.6s ease-in-out infinite}
+@keyframes rar{0%,22%{opacity:.85}40%,85%{opacity:0}100%{opacity:.85}}
+#rotate .rtt{margin-top:22px;font-weight:500;font-size:22px;letter-spacing:.08em;padding-left:.08em;text-shadow:0 0 12px rgba(200,220,255,.45)}
+#rotate .rts{margin-top:10px;font-weight:500;font-size:14px;letter-spacing:.14em;padding-left:.14em;color:rgba(220,232,255,.66)}
 #edge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle farthest-corner at 50% 50%,rgba(170,205,255,0) 34%,rgba(170,205,255,.55) 115%)}
 #edge.on{animation:edge .72s linear}
 @keyframes edge{0%{opacity:0}50%{opacity:.9}100%{opacity:0}}
@@ -128,6 +152,29 @@ body.playing .hud{opacity:1}
 .res .btn{width:100%;margin-top:26px;height:56px;font-size:22px;letter-spacing:.2em;text-indent:.2em}
 .res .btn.ghost{border-color:transparent;background:none;box-shadow:none;animation:none;color:var(--k-faint);margin-top:10px}
 .res .hint{margin-top:14px;font-size:12px;color:var(--k-faint)}
+/* ===== short landscape screens (phones held sideways, browser bars included): everything sized from the height ===== */
+@media (orientation:landscape) and (max-height:520px){
+ .hud{font-size:clamp(20px,7dvh,28px);--t:max(10px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right))}
+ .hud small{font-size:13px}.meta{margin-top:4px}.lives{margin-top:4px}
+ .h-ctrl{right:var(--r)}.hb{width:46px;height:46px}.h-cam{left:var(--l)}.ct{height:44px;min-width:64px;font-size:13px}
+ body.touch .hb{width:37px;height:37px}body.touch .hb svg{width:10px;height:13px}body.touch .ct{height:35px;min-width:51px;padding:0 10px;font-size:11px}
+ #spd{top:36%;font-size:clamp(26px,11dvh,40px)}
+ .logo{top:13dvh;font-size:clamp(34px,min(17dvh,8vw),80px)}
+ .tag{top:calc(13dvh + clamp(34px,min(17dvh,8vw),80px) + 8px);font-size:clamp(11px,4.2dvh,16px)}
+ #ovTitle .btn{top:auto;bottom:max(16dvh,calc(env(safe-area-inset-bottom) + 12px));height:clamp(44px,15dvh,58px);width:clamp(170px,28vw,250px);font-size:clamp(18px,6dvh,24px)}
+ #ovOver .res,#ovPause .res{width:min(660px,86vw)}
+ #ovOver .res{display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(24px,5vw,56px);align-items:center;
+  grid-template-areas:"lbl stats" "score best" "score btn" "score hint"}
+ #ovOver .res .sc{grid-area:lbl;align-self:end}
+ #ovOver .res .score{grid-area:score;align-self:start;margin-top:6px;font-size:clamp(52px,26dvh,104px)}
+ #ovOver .res .stats{grid-area:stats;margin-top:0}
+ #ovOver .res .stats>div{padding:clamp(6px,2.6dvh,12px) 0}
+ #ovOver .res .val{font-size:clamp(18px,7dvh,24px)}
+ #ovOver .res .best{grid-area:best;margin-top:clamp(6px,3dvh,14px)}
+ #ovOver .res .btn{grid-area:btn;margin-top:clamp(8px,3.5dvh,18px);height:clamp(40px,14dvh,52px);font-size:clamp(17px,6dvh,22px)}
+ #ovOver .res .hint{grid-area:hint;margin-top:8px}
+ #ovPause .res .btn{height:clamp(40px,14dvh,52px)}
+}
 </style>
 <div class="hud">
   <div class="h-tl">
@@ -138,13 +185,26 @@ body.playing .hud{opacity:1}
     <div class="gem rc" id="rc"><svg class="ringH" viewBox="0 0 24 24" fill="none" stroke="#DCE9FF" stroke-width="1.6" stroke-linecap="round" aria-label="光の輪"><path d="M12 3a9 9 0 0 1 8 4.9"/><path d="M20.8 13.8A9 9 0 0 1 14 20.8"/><path d="M9.4 20.6A9 9 0 0 1 3.1 11"/><path d="M5 6.3A9 9 0 0 1 8.6 3.7"/></svg> <span class="num" id="ringN">0</span></div>
     <div class="lives" id="lives"></div>
   </div>
+  <div class="h-cam" role="tablist" aria-label="Camera">
+    <button class="ct" role="tab" data-v="1">Back</button><button class="ct" role="tab" data-v="0">Side</button><span class="k kh kh-l">C</span>
+  </div>
   <div class="h-ctrl">
-    <button id="pauseBtn" class="hb" aria-label="一時停止"><svg viewBox="0 0 12 16"><rect x="0" y="0" width="2.2" height="16" fill="#EAF2FF"/><rect x="9.8" y="0" width="2.2" height="16" fill="#EAF2FF"/></svg></button>
+    <span class="k kh kh-r">Esc</span><button id="pauseBtn" class="hb" aria-label="一時停止"><svg viewBox="0 0 12 16"><rect x="0" y="0" width="2.2" height="16" fill="#EAF2FF"/><rect x="9.8" y="0" width="2.2" height="16" fill="#EAF2FF"/></svg></button>
   </div>
   <div class="h-keys pc" id="keys"><span class="k">←</span><span class="k">↑</span><span class="k">↓</span><span class="k">→</span><span class="lab">Move</span><span class="k">Esc</span><span class="lab">Pause</span></div>
   <div id="pop" class="num">+100</div>
 </div>
 <div id="edge"></div>
+<div id="rotate" role="alert" aria-label="Rotate your phone to landscape">
+  <div class="rt">
+    <svg class="rti" viewBox="0 0 120 120" fill="none" stroke="#EAF2FF" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g class="ph"><rect x="44" y="26" width="32" height="56" rx="5" stroke-width="2"/><path d="M56 31h8" stroke-width="1.6" opacity=".7"/><circle cx="60" cy="76" r="1.6" fill="#EAF2FF" stroke="none" opacity=".7"/></g>
+      <path class="ar" d="M90 44a34 34 0 0 1 4 32" stroke-width="1.8" opacity=".8"/><path class="ar" d="M89.5 70.5l4.5 6 5-5.5" stroke-width="1.8" opacity=".8"/>
+    </svg>
+    <p class="rtt">Rotate your phone</p>
+    <p class="rts">Play in landscape</p>
+  </div>
+</div>
 <div id="spd" class="glow">Speed up</div>
 
 <div class="ov on" id="ovTitle">
@@ -179,12 +239,16 @@ body.playing .hud{opacity:1}
 <script>
 {
 const $=s=>document.querySelector(s);
-const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches);
-document.body.classList.toggle('touch',isTouch);
+// phone / tablet detection: some in-app browsers report a 'fine' pointer, so also check the device itself
+const mobUA=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+let isTouch=mobUA||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse) and (not (any-hover:hover))').matches||('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches);
+const setTouchUI=t=>{isTouch=t;document.body.classList.toggle('touch',t);document.body.classList.toggle('kbd',!t)};setTouchUI(isTouch);
+// a real finger on the screen always switches to the phone UI (hides keyboard hints)
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){setTouchUI(true);resize&&resize()}},{capture:true,passive:true});
 
 {const n=document.createElement('canvas');n.width=n.height=160;const g=n.getContext('2d');const d=g.createImageData(160,160);
  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
- g.putImageData(d,0,0);$('#grain').style.backgroundImage='url('+n.toDataURL()+')'}
+ g.putImageData(d,0,0);const u='url('+n.toDataURL()+')';$('#grain').style.backgroundImage=u;$('#grain2').style.backgroundImage=u}
 
 let best=0;try{best=+localStorage.getItem('noctwing3d-best')||0}catch(e){}
 const fmt=n=>String(Math.floor(n));
@@ -339,7 +403,7 @@ sky.add(new T.Mesh(new T.SphereGeometry(400,32,24),new T.MeshBasicMaterial({map:
  sky.add(new T.Points(g,new T.PointsMaterial({color:0xc9d4ea,size:1.4,sizeAttenuation:false,transparent:true,opacity:.55,fog:false,depthWrite:false})))}
 const skyline=new T.Mesh(new T.PlaneGeometry(1000,125),new T.MeshBasicMaterial({map:skylineTex,transparent:true,fog:false,depthWrite:false}));
 skyline.position.set(0,50,-365);sky.add(skyline);
-const moonPos=(()=>{const az=.17,el=.34,r=340;return new T.Vector3(r*Math.cos(el)*Math.sin(az),r*Math.sin(el),-r*Math.cos(el)*Math.cos(az))})();
+const moonPos=new T.Vector3(),setMoon=(az,el)=>{const r=340;moonPos.set(r*Math.cos(el)*Math.sin(az),r*Math.sin(el),-r*Math.cos(el)*Math.cos(az))};setMoon(-.2,.34);
 const moonHalo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x9fb4dc,transparent:true,opacity:.42,fog:false,depthWrite:false,blending:AB}));
 moonHalo.position.copy(moonPos);moonHalo.scale.set(150,150,1);sky.add(moonHalo);
 const moon=new T.Sprite(new T.SpriteMaterial({map:moonTex,transparent:true,fog:false,depthWrite:false}));moon.position.copy(moonPos);moon.scale.set(46,46,1);sky.add(moon);
@@ -357,7 +421,7 @@ const lmk=new T.Group();sky.add(lmk);
  const sp=new T.Mesh(new T.CylinderGeometry(.06,.5,30,4),mt);sp.position.y=140;lmk.add(sp);
  const bc=new T.Sprite(mb);bc.scale.set(18,18,1);bc.position.y=156;lmk.add(bc);
  lmk.userData={mats:[[mt,1],[mc,.55],[mb,.9]],az:.1}}
-const placeLmk=az=>{const r=330;lmk.position.set(r*Math.sin(az),-30,-r*Math.cos(az));lmk.userData.az=az};placeLmk(.06);
+const placeLmk=(az,y=-30)=>{const r=330;lmk.position.set(r*Math.sin(az),y,-r*Math.cos(az));lmk.userData.az=az};placeLmk(-.02);
 const hazeTex=cv(8,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.5)');gr.addColorStop(.78,'rgba(255,255,255,.42)');gr.addColorStop(1,'rgba(255,255,255,.12)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const haze=[[-95,.14],[-150,.2],[-215,.26]].map(([z,o])=>{const m=new T.Mesh(new T.PlaneGeometry(440,72),new T.MeshBasicMaterial({map:hazeTex,color:0x60749a,transparent:true,opacity:o,depthWrite:false,fog:false}));m.userData={z,o};scene.add(m);return m});
 
@@ -434,10 +498,11 @@ featherTex.wrapS=featherTex.wrapT=T.RepeatWrapping;featherTex.repeat.set(3,3);fe
 // on both the base colour and the moonlit rim, so the crow carries the same grit as the city instead of looking smooth
 const GRAIN_H='varying vec3 vLP;\nfloat crowGrain(){vec3 c=floor(vLP*vec3(140.0));float a=fract(sin(dot(c,vec3(12.9898,78.233,45.164)))*43758.5453);'+
  'float b=fract(sin(dot(floor(gl_FragCoord.xy*.75),vec2(12.9898,78.233)))*43758.5453);return (a*.6+b*.4)-.5;}\n';
+const GR_D=isTouch?'.6':'.95',GR_E=isTouch?'.8':'1.2';   // PC: stronger crow grain (phone unchanged)
 function grainify(m){const ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);
  sh.vertexShader='varying vec3 vLP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
- sh.fragmentShader=GRAIN_H+sh.fragmentShader.replace('#include <lights_physical_fragment>','diffuseColor.rgb*=1.0+crowGrain()*.6;\n#include <lights_physical_fragment>')
-  .replace('#include <aomap_fragment>','#include <aomap_fragment>\ntotalEmissiveRadiance*=max(0.0,1.0+crowGrain()*.8);')};return m}
+ sh.fragmentShader=GRAIN_H+sh.fragmentShader.replace('#include <lights_physical_fragment>','diffuseColor.rgb*=1.0+crowGrain()*'+GR_D+';\n#include <lights_physical_fragment>')
+  .replace('#include <aomap_fragment>','#include <aomap_fragment>\ntotalEmissiveRadiance*=max(0.0,1.0+crowGrain()*'+GR_E+');')};return m}
 const HEAD_P='vec3(0.0,.09,-.27)',HEAD_V='uniform vec2 headRot;\n'+
  'vec3 hdRot(vec3 q,float w){float a=headRot.y*w,c=cos(a),s=sin(a);q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);a=headRot.x*w;c=cos(a);s=sin(a);return vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c);}\n';
 function crowMat(opt,bend){const m=new T.MeshStandardMaterial(Object.assign({color:0x10172B,roughness:1,metalness:0},opt));
@@ -691,11 +756,12 @@ for(let i=0;i<ND;i++){const d={};resetD(d,false);dD.push(d)}
 
 // ---------------- camera views
 // camera raised 12 deg so the back, wing tops and tail read; phones use a closer camera
-const VIEWS=[{n:'斜め',pc:{ox:2.549,C:5.059,back:8.686,ly:-8.961,lx:-.9},ph:{ox:1.139,C:5.732,back:9.745,ly:-9.352,lx:-.405}},
+const VIEWS=[{n:'ANGLE',pc:{ox:5.222,C:5.6,back:7.187,ly:-6,lx:-15.57},ph:{ox:6.158,C:6.2,back:7.339,ly:-9.8,lx:-25.14}},
+ {n:'BACK',pc:{ox:2.549,C:5.059,back:8.686,ly:-8.961,lx:-.9},ph:{ox:1.139,C:5.732,back:9.745,ly:-9.352,lx:-.405}}   /* the camera of lab/02 */   /* phone: 40 deg */   /* stronger diagonal: camera further right, looking across the street */,
  {n:'後ろ',pc:{ox:0,C:4.978,back:8.673,ly:-9.104,lx:0},ph:{ox:0,C:5.717,back:9.742,ly:-9.379,lx:0}}];
-let view=0;   // diagonal view only
+let view=0;try{view=+localStorage.getItem('noctwing3d-cam')===1?1:0}catch(e){}   // 0: ANGLE (default), 1: BACK (as in lab/02)
 if(!VIEWS[view])view=0;
-const setView=()=>{view=0};
+const setView=v=>{view=v;document.querySelectorAll('.ct').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});try{localStorage.setItem('noctwing3d-cam',v)}catch(e){}if(typeof placeSky==='function')placeSky()};
 let baseFov=54,portrait=false;
 
 // ---------------- state
@@ -741,11 +807,13 @@ $('#retryBtn').addEventListener('click',start);
 $('#resumeBtn').addEventListener('click',resume);
 $('#quitBtn').addEventListener('click',toTitle);
 $('#pauseBtn').addEventListener('click',e=>{e.stopPropagation();pause()});
+document.querySelectorAll('.ct').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();setView(+b.dataset.v);b.blur()}));
 
 setView(view);
 addEventListener('keydown',e=>{const c=e.code;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c))e.preventDefault();
 
+ if(c==='KeyC'&&!e.repeat){setView(view?0:1);return}
  if(c==='Escape'||c==='KeyP'){S.state==='play'?pause():resume();return}
  if(c==='Space'||c==='Enter'){if(S.state==='title'||S.state==='over'){e.preventDefault();start()}else if(S.state==='pause')resume();return}
  K[c]=true});
@@ -762,7 +830,10 @@ addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||S.state!=='play')
  const nx=cl((e.clientX/innerWidth-.5)/.42,-1,1),ny=cl((e.clientY/innerHeight-.12)/.76,0,1);
  S.tx=nx*XM;S.ty=YMAX-ny*(YMAX-YMIN)});
 
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;portrait=camera.aspect<.85;
+// moon and far tower: on a phone (40 deg camera) they sit up in the far left of the frame; on PC, near the end of the street
+function placeSky(){if(portrait){setMoon(-.8,.27);placeLmk(-.62);lmk.scale.setScalar(1)}else if(view===1){setMoon(.33,.09);placeLmk(.06);lmk.scale.setScalar(.45)}else{setMoon(-.183,.167);placeLmk(-.05);lmk.scale.setScalar(.56)}   /* landscape (36 deg): moon over the left rooftops, tower at the end of the street */moon.position.copy(moonPos);moonHalo.position.copy(moonPos)}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;portrait=camera.aspect<.85;placeSky();
+ const lock=isTouch&&h>w;document.body.classList.toggle('rotlock',lock);if(lock&&S.state==='play')pause();   // phones play in landscape only
  const need=2*Math.atan(Math.tan((portrait?34:36)*PI/180)/camera.aspect)*180/PI;baseFov=cl(need,50,portrait?78:88);camera.fov=baseFov;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
@@ -881,18 +952,22 @@ function update(dt){
   tr.g.attributes.position.needsUpdate=tr.g.attributes.color.needsUpdate=true}
 
  // camera: above and behind, crow a little below centre, eye led to the vanishing point
- const V=VIEWS[view][portrait?'ph':'pc'],k2=1-Math.exp(-dt*3.5),ox=V.ox,back=V.back;
+ const V=VIEWS[view][portrait?'ph':'pc'],k2=1-Math.exp(-dt*3.5);
+ // the whole camera rig turns with the street: heading of the road a little ahead of the crow, eased
+ {const hT=Math.atan((OFF(-24)-OFF(0))/24);S.camH=(S.camH===undefined?hT:S.camH)+(hT-(S.camH===undefined?hT:S.camH))*Math.min(1,dt*1.6)}
+ const hc=Math.cos(S.camH),hs=Math.sin(S.camH),rx=(x,z)=>x*hc-z*hs,rz=(x,z)=>x*hs+z*hc;
+ const ox=rx(V.ox,V.back),back=rz(V.ox,V.back);
  const down=S.state==='dying'||S.state==='over';
  if(down){const kc=1-Math.exp(-dt*1.2);camera.position.x+=(S.x*.5+ox-camera.position.x)*kc;camera.position.y+=(S.y*.55+V.C+1.5-camera.position.y)*kc;camera.position.z+=(back-camera.position.z)*kc;
-  lk.lerp(v3.set(S.x*.8,S.y*.7+.9,(S.cz||0)-16),kc)}else{
+  lk.lerp(v3.set(S.x*.8+rx(0,-16),S.y*.7+.9,(S.cz||0)+rz(0,-16)),kc)}else{
  camera.position.x+=(S.x*.55+ox+Math.sin(S.clock*.27)*.18-camera.position.x)*k2;
  camera.position.y+=(S.y*.82+V.C+Math.sin(S.clock*.19+1)*.14-camera.position.y)*k2;
  camera.position.z+=(back-camera.position.z)*k2;
- lk.set(S.x*.72+V.lx+OFF(-40)*.7,S.y*.9+V.ly,-40)}
+ lk.set(S.x*.72+rx(V.lx,-40),S.y*.9+V.ly,rz(V.lx,-40))}
  if(S.shake>0){S.shake=Math.max(0,S.shake-dt*1.6);camera.position.x+=R(-1,1)*S.shake*.28;camera.position.y+=R(-1,1)*S.shake*.28}
  camera.lookAt(lk);
  const f=baseFov+(S.speed-16)*.12+S.kick*1.4;camera.fov+=(f-camera.fov)*k2;camera.updateProjectionMatrix();
- sky.position.copy(camera.position);
+ sky.position.copy(camera.position);   // the sky (moon, far tower, skyline) stays put in the world, so turning the camera pans across it naturally
  haze.forEach(m=>{m.position.set(camera.position.x+OFF(m.userData.z)*.5,24,m.userData.z);m.material.opacity=m.userData.o*(.8+.4*ZN(TRK-m.userData.z))});
  S.lm=1;   // the far tower is always in view
  lmk.userData.mats.forEach(([m,o])=>m.opacity=o*S.lm*(m.map?(.75+.25*Math.sin(S.clock*1.6)):1));
