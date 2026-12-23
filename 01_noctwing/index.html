@@ -835,9 +835,9 @@ function spawnDT(x,hd){
 // 起動時に音のオン・オフを選ぶ → 無音のまま電灯がジジジッ…チカッ（電灯の音だけ）→ そのあとBGMが始まる
 // 歯車ボタンの設定で、BGMとSE（効果音）それぞれのオン・オフと音量を変えられる（この端末に保存）
 const AU={ctx:null,buf:{},bgmBus:null,seBus:null,bgmSrc:null,loading:false};
-const SND={bgm:{on:true,vol:.8},se:{on:true,vol:.8}};
-try{const v=JSON.parse(localStorage.getItem('noctwing-sound')||'null');if(v&&v.bgm&&v.se){SND.bgm.vol=+v.bgm.vol;SND.se.vol=+v.se.vol}}catch(e){}
-function sndSave(){try{localStorage.setItem('noctwing-sound',JSON.stringify(SND))}catch(e){}}
+const SND_DEF=.5;const SND={bgm:{on:true,vol:SND_DEF},se:{on:true,vol:SND_DEF}}; /* 初期音量 0.8→0.5。保存キーを新しくして、前の保存値（0.8）は使わない */
+try{const v=JSON.parse(localStorage.getItem('noctwing-sound2')||'null');if(v&&v.bgm&&v.se){SND.bgm.vol=+v.bgm.vol;SND.se.vol=+v.se.vol}}catch(e){}
+function sndSave(){try{localStorage.setItem('noctwing-sound2',JSON.stringify(SND))}catch(e){}}
 const BGM_PRE=.5,BGM_LEN=2761043/44100; // bgm.mp3 は前に0.5秒・後ろに1秒、曲の続きを足してある。ループは [0.5秒, 0.5秒+1周] で切れ目なし
 async function auLoad(n,u){if(AU.buf[n])return;try{const r=await fetch(u);AU.buf[n]=await AU.ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}}
 function busVol(){if(!AU.ctx)return;const t=AU.ctx.currentTime;
@@ -850,7 +850,7 @@ function atLamp(sec){return Math.max(0,sec-(performance.now()-LAMP_T0)/1000)} //
 function bgmStart(delay,fade){if(AU.bgmSrc||!AU.ctx||!SND.bgm.on)return;auLoad('bgm','audio/bgm.mp3').then(()=>{const b=AU.buf.bgm,c=AU.ctx;if(!b||AU.bgmSrc||!SND.bgm.on)return;
   const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=BGM_PRE;s.loopEnd=BGM_PRE+BGM_LEN;
   const g=c.createGain(),at=c.currentTime+(typeof delay==='function'?delay():delay);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.55,at+fade);s.connect(g);g.connect(AU.bgmBus);s.start(at,BGM_PRE);AU.bgmSrc=s})}
-function lampSound(){auLoad('lamp','audio/se_lamp.mp3').then(()=>{const b=AU.buf.lamp,c=AU.ctx;if(!b||!SND.se.on)return;const el=(performance.now()-LAMP_T0)/1000;if(el>1)return;const s=c.createBufferSource();s.buffer=b;const g=c.createGain();g.gain.value=.8;s.connect(g);g.connect(AU.seBus);if(el<0)s.start(c.currentTime-el);else s.start(0,el)})}
+function lampSound(){auLoad('lamp','audio/se_lamp.mp3').then(()=>{const b=AU.buf.lamp,c=AU.ctx;if(!b||!SND.se.on)return;const el=(performance.now()-LAMP_T0)/1000;if(el>1)return;const s=c.createBufferSource();s.buffer=b;const g=c.createGain();g.gain.value=.8*.8/SND_DEF;s.connect(g);g.connect(AU.seBus);if(el<0)s.start(c.currentTime-el);else s.start(0,el)})}
 function chooseSound(on){if(!G.ask)return;SND.bgm.on=SND.se.on=on;sndSave();
   $('snd').classList.add('out');setTimeout(()=>{$('snd').style.display='none';G.ask=0;$('gear').classList.remove('hide')},700);
   LAMP_T0=performance.now()+600; // 画面が出てから電灯が点きはじめる
