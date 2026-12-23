@@ -20,6 +20,7 @@
 <meta name="theme-color" content="#0B1020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<script defer src="../lab-analytics.js" data-game="noctwing"></script>
 <style>
 :root{color-scheme:dark;--navy:#0B1020;--ink:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -133,7 +134,7 @@ const isPC=()=>W>H&&W>=700;
 function layout(){S=Math.max(.42,Math.min(1,Math.min(W,H*1.4)*.195/292));ground=isPC()?H*.9:H*.83;CK=isPC()?.48:.62}
 
 // ===== 状態 =====
-const G={ask:1,intro:1,mode:'title',t:0,cam:0,speed:0,dist:0,gems:0,shake:0,overT:0,best:0};
+const G={playT:0,ask:1,intro:1,mode:'title',t:0,cam:0,speed:0,dist:0,gems:0,shake:0,overT:0,best:0};
 try{G.best=+localStorage.getItem('samporph-crow-best')||0}catch(e){}
 const P={y:0,vy:0,flapT:0,wingP:0,blink:0,nextBlink:2,sq:0,rot:0,dead:false};
 // ===== はじめての人への案内 =====
@@ -169,7 +170,11 @@ const factoryAtX=wx=>isFactory(G.dist+(wx-(G.cam+W*.3))/(40*S)),resAtX=wx=>isRes
 
 function reset(){layout();ZB=[0];G.intro=1;G.animalAt=undefined;G.cam=0;G.speed=230*S;G.dist=0;G.gems=0;G.overT=0;G.firstGems=0;G.flaps=0;G.step=0;G.flash=0;G.airT=0;G.flewOK=false;G.topT=0;P.y=0;P.vy=0;P.dead=false;P.rot=0;obs=[];gems=[];parts=[];birds=[];deco=[];flora=[];birdT=3;nextX=W*1.1;$('dist').textContent='0';$('gems').textContent='0'}
 reset();
-function startGame(){if(G.mode!=='title'&&!(G.mode==='over'&&G.overT>.6))return;if(G.mode==='over')reset();
+// ===== 計測（../lab-analytics.js）。読み込めなくてもゲームには影響しない =====
+const CLEAR_M=1000; // この距離（m）以上飛べたら「クリア」として記録する（画面には影響しない）
+const labSend=(fn,o)=>{try{window.labTrack&&labTrack[fn](o)}catch(e){}};
+function startGame(){if(G.mode!=='title'&&!(G.mode==='over'&&G.overT>.6))return;const retry=G.mode==='over';if(retry)reset();
+  G.playT=0;labSend('start',{retry});
   G.mode='takeoff';G.toT=0;$('title').classList.add('hide');$('over').classList.add('hide');$('hud').classList.remove('hide');P.vy=-760*S;P.flapT=.6;P.sq=.2;
   for(let i=0;i<10;i++)parts.push({x:G.cam+W*.3+(Math.random()-.5)*60*S,y:-4*S,vx:(Math.random()-.5)*200*S,vy:-(60+Math.random()*120)*S,life:.6,r:(2+Math.random()*2.5)*S,c:'#3A4F86'})}
 function flap(){if(G.ask||G.paused)return;if(G.mode==='title'){startGame();return}if(G.mode==='over'){startGame();return}if(G.mode==='takeoff')G.mode='play';
@@ -307,7 +312,7 @@ function hitCircle(cx,cy,r){
 let last=performance.now();
 function frame(now){
   if(G.paused){last=now;layout();draw();requestAnimationFrame(frame);return}
-  const dt=Math.min(.033,(now-last)/1000);last=now;G.t+=dt;layout();
+  const dt=Math.min(.033,(now-last)/1000);G.playT+=Math.min(1,(now-last)/1000);/* 計測用の実プレイ時間（秒）。設定画面や画面を離れた間は含めない */last=now;G.t+=dt;layout();
   if(G.mode!=='title')G.intro=Math.max(0,G.intro-dt/1.1);
   if(G.mode==='takeoff'){G.toT+=dt;P.vy+=900*S*dt;P.y+=P.vy*dt;P.wingP+=dt*20;G.cam+=G.speed*Math.min(1,G.toT/.8)*dt;if(G.toT>.8)G.mode='play'}
   if(G.mode==='play'){
@@ -347,7 +352,8 @@ function frame(now){
 }
 function gameOver(){G.mode='over';$('spd').classList.remove('on');tutDone=true;try{localStorage.setItem('samporph-crow-tut','1')}catch(e){};TIP.shown={};G.overT=0.001;const score=Math.floor(G.dist)+G.gems*50;let nb=false;if(score>G.best){G.best=score;nb=true;try{localStorage.setItem('samporph-crow-best',score)}catch(e){}}
   $('score').textContent=score;$('odist').textContent=Math.floor(G.dist);$('ogems').textContent=G.gems;$('best').innerHTML=nb?'New best':'Best <span class="num">'+G.best+'</span>';$('best').classList.toggle('new',nb);
-  $('over').classList.remove('hide');$('hud').classList.add('hide')}
+  $('over').classList.remove('hide');$('hud').classList.add('hide');
+  const distance=Math.floor(G.dist);labSend('end',{score,play_time:Math.round(G.playT),distance,clear:distance>=CLEAR_M})}
 
 // ===== 描画 =====
 // 丘：森の区間だけ、稜線に木の先がギザギザに並ぶ
